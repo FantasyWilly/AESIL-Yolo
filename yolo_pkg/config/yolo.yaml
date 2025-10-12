@@ -1,0 +1,10 @@
+main_yolo_node:
+  ros__parameters:
+    camera_source: "rtsp://user:user@192.168.168.108:554/cam/realmonitor?channel=1&subtype=0"
+    rtsp_server_url: "rtsp://127.0.0.1:8554/live/stream"
+    fps: 25
+    ffmpeg_bitrate: "8M"
+    model_path: "/home/fantasywilly/weight/Car_Model.pt"
+    device: "cuda:0"
+    imgsz: 640
+    conf_thresh: 0.5

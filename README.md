@@ -5,6 +5,7 @@
 - [程式下載 (Downloads)](#downloads)
 - [影像串流 (Live Stream)](#live-stream)
 - [影像辨識 (AI Detectition)](#yolo)
+- [補充說明 (Additional information)](#補充說明)
 
 ## <div align="center">Downloads</div>
 
@@ -94,16 +95,44 @@ source ~/.bashrc
 
   - 終端機輸入 (Bash)
 
-      ```bash
-      ros2 topic pub /target_position sensor_msgs/msg/NavSatFix \
-        " {header:
-          {stamp    : {sec    : 0, nanosec: 0}, frame_id: 'map'},
-          status    : {status : 0, service: 1},
-          latitude  : 24.1234567,
-          longitude : 120.1234567,
-          altitude  : 10.0}" \
-        -r 1
-      ```
-      ---
+    ```bash
+    ros2 topic pub /target_position sensor_msgs/msg/NavSatFix \
+      " {header:
+        {stamp    : {sec    : 0, nanosec: 0}, frame_id: 'map'},
+        status    : {status : 0, service: 1},
+        latitude  : 24.1234567,
+        longitude : 120.1234567,
+        altitude  : 10.0}" \
+      -r 1
+    ```
+    ---
 
-  
+## <div align="center">補充說明</div>
+
+  ### [ 影像串流 ] - FFmpeng & Mediamtx
+
+  > ★ 影像畫質降低 or 採用可變幀率傳送至 Mediamtx Server ( 盡量將畫質調為 720P )
+
+  - 降低畫質為 720P
+
+    ```bash
+    "-vf \"scale=1280:720\" "           # 加上這行 scale filter
+    ```
+    ---
+
+  - 採用可變幀率 FPS 傳送
+
+    *Step1. 刪除固定 FPS 傳送指令*
+    ```bash
+    f"-r {self.fps} -i - "
+    ```
+    ---
+
+    *Step2. 添加以下指令*
+    ```bash
+    "-fflags +genpts "                   # 自動 PTS
+    "-vsync 0 "                          # passthrough VFR
+    "-use_wallclock_as_timestamps 1 "    # RTSP 時間戳
+    "-i - "                              # 從 stdin 讀
+    ```
+    ---

@@ -90,4 +90,20 @@ source ~/.bashrc
     ```
     ---
 
+  > ★ Easy Test ( 送出假的經緯度資訊 )
+
+  - 終端機輸入 (Bash)
+
+      ```bash
+      ros2 topic pub /target_position sensor_msgs/msg/NavSatFix \
+        " {header:
+          {stamp    : {sec    : 0, nanosec: 0}, frame_id: 'map'},
+          status    : {status : 0, service: 1},
+          latitude  : 24.1234567,
+          longitude : 120.1234567,
+          altitude  : 10.0}" \
+        -r 1
+      ```
+      ---
+
   

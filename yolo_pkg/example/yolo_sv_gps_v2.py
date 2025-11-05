@@ -319,10 +319,10 @@ class FFmpegStreamer:
                 stderr=subprocess.DEVNULL
             )
 
-    # ---------------------- 影像流輸入 ffmpeng.stdin 管道內 ---------------------------- #
+    # ---------------------- 影像流輸入 ffmpeg.stdin 管道內 ---------------------------- #
     def write_frame(self, frame: np.ndarray) -> None:
         """
-        將影像流輸入至 ffmpeng.stdin 管道
+        將影像流輸入至 ffmpeg.stdin 管道
 
         args:
             • frame     - 影像 BGR 矩陣  (np.ndarray)
@@ -336,10 +336,10 @@ class FFmpegStreamer:
             self.stop()
             raise
 
-    # ------------------------- 關閉 ffmpeng.stdin 管道-------------------------------- #
+    # -------------------------- 關閉 ffmpeg.stdin 管道-------------------------------- #
     def stop(self) -> None:
         """
-        將 ffmpeng.stdin 通道關閉
+        將 ffmpeg.stdin 通道關閉
         """
 
         with self._lock:
@@ -621,8 +621,8 @@ class Main(Node):
                 self.get_logger().error(f"_predict_loop error: {e}")
                 time.sleep(0.1)
                 continue
-            
-    # ----------------------- 發布影像推論結果至 FFmpeng 影像流管道 ---------------------- # 
+        
+    # ------------------------ 發布影像推論結果至 ffmpeg 影像流管道 ---------------------- # 
     def _annotate_frame(
         self, frame: np.ndarray, 
         detections: sv.Detections
@@ -659,7 +659,7 @@ class Main(Node):
         )
         return annotated
 
-    # ----------------------- 發布影像推論結果至 FFmpeng 影像流管道 ---------------------- # 
+    # ----------------------- 發布影像推論結果至 ffmpeg 影像流管道 ---------------------- # 
     def _publish_loop(self) -> None:
         while rclpy.ok():
             try:
@@ -685,7 +685,7 @@ class Main(Node):
 
         self.video_saver.release()
 
-    # ---------------------------------- 關閉程式 -------------------------------------- #
+    # --------------------------------- 關閉程式 -------------------------------------- #
     def destroy_node(self):
         self._stop_event.set()
         self.frame_buffer.release()
@@ -711,7 +711,6 @@ def main(args=None):
     finally:
         node.destroy_node()
         rclpy.shutdown()
-        # 等待所有子執行緒結束
         for thread in threading.enumerate():
             if thread is not threading.current_thread():
                 thread.join()

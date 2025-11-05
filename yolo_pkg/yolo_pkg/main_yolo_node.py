@@ -278,10 +278,10 @@ class FFmpegStreamer:
                 stderr=subprocess.DEVNULL
             )
 
-    # ---------------------- 影像流輸入 ffmpeng.stdin 管道內 ---------------------------- #
+    # ---------------------- 影像流輸入 ffmpeg.stdin 管道內 ---------------------------- #
     def write_frame(self, frame: np.ndarray) -> None:
         """
-        將影像流輸入至 ffmpeng.stdin 管道
+        將影像流輸入至 ffmpeg.stdin 管道
 
         args:
             • frame     - 影像 BGR 矩陣  (np.ndarray)
@@ -295,10 +295,10 @@ class FFmpegStreamer:
             self.stop()
             raise
 
-    # ------------------------- 關閉 ffmpeng.stdin 管道-------------------------------- #
+    # -------------------------- 關閉 ffmpeg.stdin 管道-------------------------------- #
     def stop(self) -> None:
         """
-        將 ffmpeng.stdin 通道關閉
+        將 ffmpeg.stdin 通道關閉
         """
 
         with self._lock:
@@ -577,7 +577,7 @@ class Main(Node):
                 time.sleep(0.1)
                 continue
 
-    # ----------------------- 發布影像推論結果至 FFmpeng 影像流管道 ---------------------- # 
+    # ----------------------- 發布影像推論結果至 ffmpeg 影像流管道 ---------------------- # 
     def _publish_loop(self) -> None:
         while rclpy.ok() and not self._stop_event.is_set():
             try:
@@ -622,7 +622,7 @@ class Main(Node):
                     (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,255,0), 2
                 )
 
-                # 將 SuperVision 繪製最終影像寫入 ffmpeng.stdin 管道 & 寫入失敗重器機制
+                # 將 SuperVision 繪製最終影像寫入 ffmpeg.stdin 管道 & 寫入失敗重器機制
                 try:
                     self.ffmpeg.write_frame(annotated)
                 except Exception:

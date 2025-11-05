@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 """
-File    : ffmpeng_config.py
+File    : ffmpeg_config.py
 Author  : FantasyWilly
 Email   : bc697522h04@gmail.com
 SPDX-License-Identifier: Apache-2.0 

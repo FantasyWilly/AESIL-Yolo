@@ -239,7 +239,7 @@ class YoloSVRtspNode(Node):
                 self.get_logger().error(f"yolo_predict 發生錯誤: {e}")
                 continue
 
-    # ----------------------- 發布影像推論結果至 FFmpeng 影像流管道 ---------------------- # 
+    # ------------------------ 發布影像推論結果至 ffmpeg 影像流管道 ---------------------- # 
     def publish_results(self):
         while rclpy.ok():
             try:

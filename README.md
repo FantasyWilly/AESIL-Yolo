@@ -109,7 +109,7 @@ source ~/.bashrc
 
 ## <div align="center">補充說明</div>
 
-  ### [ 影像串流 ] - FFmpeng & Mediamtx
+  ### [ 影像串流 ] - ffmpeg & Mediamtx
 
   > ★ 影像畫質降低 or 採用可變幀率傳送至 Mediamtx Server ( 盡量將畫質調為 720P )
 

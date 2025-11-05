@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 
 功能總覽:
     • 啟用 YOLO 影像辨識
-    • 建立 FFmpeng 影像流通道
+    • 建立 ffmpeg 影像流通道
     • 接收 推論結果影像送至影像流通道
     • 接收 推論結果數據並發布至 ROS2
 
@@ -165,7 +165,7 @@ class YoloRtspNode(Node):
             self.rtsp_server_url
         )
 
-    # --------------------------- 建立 FFmpeng 影像流通道 ------------------------------ # 
+    # ---------------------------- 建立 ffmpeg 影像流通道 ------------------------------ # 
     def setup_ffmpeg_process(self, width, height ,fps ,url):
         ffmpeg_command = (
             "ffmpeg -y -f rawvideo -pix_fmt bgr24 "
@@ -222,7 +222,7 @@ class YoloRtspNode(Node):
                     pass
             self.result_queue.put((frame, results))
 
-    # ----------------------- 發布影像推論結果至 FFmpeng 影像流管道 ---------------------- # 
+    # ------------------------ 發布影像推論結果至 ffmpeg 影像流管道 ----------------------- # 
     def publish_results(self):
         while rclpy.ok():
             try:

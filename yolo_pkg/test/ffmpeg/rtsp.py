@@ -32,7 +32,7 @@ from typing import Optional
 import cv2
 
 # 專案內部模組
-from ffmpeng_config import CAMERA_SOURCE, RTSP_SERVER_URL, FPS, TIMEOUT
+from ffmpeg_config import CAMERA_SOURCE, RTSP_SERVER_URL, FPS, TIMEOUT
 
 
 # ------------------------------------------------------------------------------------ #
@@ -45,7 +45,7 @@ class RTSPServer:
     **初始化流程**
         • 配置(外, 內)置參數
         • 讀取相機影像流
-        • 建立 FFmpeng 影像流通道
+        • 建立 ffmpeg 影像流通道
         • 讀取影像並發布至伺服器
     """
 
@@ -163,7 +163,7 @@ class RTSPServer:
                     pass
             self.frame_queue.put(frame)
 
-    # ------------------------ 將影像發至 FFmpeng 影像流管道 ----------------------------- # 
+    # ------------------------ 將影像發至 ffmpeg 影像流管道 ----------------------------- # 
     def _push_loop(self) -> None:
         interval: float = 1.0 / self.fps
         while not self.stop_flag:
@@ -182,7 +182,7 @@ class RTSPServer:
             if elapsed < interval:
                 time.sleep(interval - elapsed)
 
-    # --------------------------- 建立 FFmpeng 影像流通道 ------------------------------- # 
+    # --------------------------- 建立 ffmpeg 影像流通道 ------------------------------- # 
     def _launch_ffmpeg(self, width, height, url: str, fps: int) -> subprocess.Popen:
         cmd = (
             "ffmpeg -y -f rawvideo -pix_fmt bgr24 "

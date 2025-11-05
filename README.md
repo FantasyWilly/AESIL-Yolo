@@ -81,7 +81,7 @@ source ~/.bashrc
   - ROS2 Running - (Optional)
 
     ```bash
-    ros2 launch yolo_pkg main_yolo_node
+    ros2 run yolo_pkg main_yolo_node
     ```
 
   - ROS2 Launch - (Optional)

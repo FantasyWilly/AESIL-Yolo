@@ -14,7 +14,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         Node(
-            package='yolo_pkg',                  # package 名稱
+            package='yolo_pkg',                    # package 名稱
             executable='main_yolo_node',           # 在 setup.py 裡註冊的執行檔或 entry point 名稱
             name='main_yolo_node',                 # 對節點重新命名
             output='screen',

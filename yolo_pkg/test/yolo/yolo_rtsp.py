@@ -258,7 +258,12 @@ class YoloRtspNode(Node):
                 self.ffmpeg_process.stdin.close()
                 self.ffmpeg_process.wait()
                 width, height = annotated_frame.shape[1], annotated_frame.shape[0]
-                self.ffmpeg_process = self.setup_ffmpeg_process(width, height)
+                self.ffmpeg_process = self.setup_ffmpeg_process(
+                    width,
+                    height,
+                    self.frame_rate,
+                    self.rtsp_server_url
+                )
 
     # ----------------------------- 發布推論結果數據至 ROS2 ----------------------------- # 
     def publish_detections(self, results:Results):

@@ -56,14 +56,14 @@ source ~/.bashrc
   * 接收 目標經緯度資訊並貼上畫面上
 
   Node :
-  * `yolo_sv_gps_node`
+  * `yolo_vision_node`
+
+  Subscribe Topics :
+  * `/target_position`
 
   Publisher Topics :
   * `/box`
   * `/box_center`
-
-  Subscribe Topics :
-  * `/target_position`
 
   Parameters :
   * `camera_source`       - rtsp 原影像地址
@@ -97,14 +97,20 @@ source ~/.bashrc
   - 終端機輸入 (Bash)
 
     ```bash
-    ros2 topic pub /target_position sensor_msgs/msg/NavSatFix \
-      " {header:
-        {stamp    : {sec    : 0, nanosec: 0}, frame_id: 'map'},
-        status    : {status : 0, service: 1},
-        latitude  : 24.1234567,
-        longitude : 120.1234567,
-        altitude  : 10.0}" \
-      -r 1
+    ros2 topic pub /target_position \
+      target_position_msgs_pkg/msg/TargetPosition \
+      "{
+        id: 'ReconnaissanceDrone',
+        position: {
+          header: {
+            stamp: {sec: 0, nanosec: 0},
+            frame_id: 'map'
+          },
+          latitude: 24.1234567,
+          longitude: 120.1234567,
+          altitude: 10.0
+        }
+      }" -r 1
     ```
     ---
 

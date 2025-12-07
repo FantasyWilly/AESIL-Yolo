@@ -2,14 +2,14 @@
 # -*- coding: utf-8 -*-
 
 """
-File    : main_yolo_node.py
+File    : yolo_vision_v1.py
 Author  : FantasyWilly
 Email   : bc697522h04@gmail.com
 SPDX-License-Identifier: Apache-2.0 
 
 版本:
     • [V1]
-    • [雷射測距] 將雷射測距經緯度顯示於各項 ID 編號上
+    • [純視覺] 將影像計算經緯度顯示於各項 ID 編號上
 
 功能總覽:
     • 啟用 YOLO 影像辨識
@@ -30,6 +30,7 @@ import shlex
 import threading
 import subprocess
 from typing import Optional, Tuple
+from dataclasses import dataclass
 from queue import Empty, Full, Queue
 
 # 第三方套件
@@ -43,14 +44,109 @@ import supervision as sv
 import rclpy
 from rclpy.node import Node
 from rclpy.time import Time
+from rclpy.duration import Duration
 from rclpy.qos import qos_profile_sensor_data
-from rcl_interfaces.msg import ParameterDescriptor, ParameterType
-
-from sensor_msgs.msg import NavSatFix
+from rclpy.executors import MultiThreadedExecutor
 
 # 專案內部模組庫
-from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData, CenterBox, CenterBoxData
+from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData
+from yolo_msgs_pkg.msg import CenterBox, CenterBoxData
+from target_position_msgs_pkg.msg import TargetPosition
 
+
+# ------------------------------------------------------------------------------------ #
+# 常數 定義
+# ------------------------------------------------------------------------------------ #
+NODE_NAME = "yolo_vision_node"    # Node  節點名稱
+
+
+# ------------------------------------------------------------------------------------ #
+# Config dataclass (讀取參數)
+# ------------------------------------------------------------------------------------ #
+@dataclass
+class YoloVisionConfig:
+    # 參數 (yolo.yaml)
+    model_path: str
+    device: str
+    imgsz: int
+    conf:float
+
+    # 參數 (stream.yaml)
+    camera_source: str
+    server_url: str
+    server_fps: int
+    server_bitrate: str
+
+    # 參數 (target.yaml)
+    box_topic: str
+    box_center_topic: str
+    target_topic:str
+
+    @classmethod
+    def from_node(cls, node: Node) -> "YoloVisionConfig":
+        # 宣告參數
+        node.declare_parameter("model_path", "/home/fantasywilly/weight/Car_Model.pt")
+        node.declare_parameter("device", "cuda:0")
+        node.declare_parameter("imgsz", 640)
+        node.declare_parameter("conf", 0.5)
+
+        node.declare_parameter(
+            "camera_source",
+            "rtsp://user:user@192.168.168.108:554/"
+            "cam/realmonitor?channel=1&subtype=0",
+        )
+        node.declare_parameter("server_url", "rtsp://127.0.0.1:8554/live/stream")
+        node.declare_parameter("server_fps", 25)
+        node.declare_parameter("server_bitrate", "8M")
+
+        node.declare_parameter("box_topic", "/box")
+        node.declare_parameter("box_center_topic", "/box_center")
+        node.declare_parameter("target_topic", "/target_position")
+
+        # 讀取參數
+        model_path          = node.get_parameter("model_path").value
+        device              = node.get_parameter("device").value
+        imgsz               = node.get_parameter("imgsz").value
+        conf                = node.get_parameter("conf").value
+        camera_source       = node.get_parameter("camera_source").value
+        server_url          = node.get_parameter("server_url").value
+        server_fps          = node.get_parameter("server_fps").value
+        server_bitrate      = node.get_parameter("server_bitrate").value
+        box_topic           = node.get_parameter("box_topic").value
+        box_center_topic    = node.get_parameter("box_center_topic").value
+        target_topic        = node.get_parameter("target_topic").value
+        
+
+        cfg = cls(
+            model_path          = model_path,
+            device              = device,
+            imgsz               = imgsz,
+            conf                = conf,
+            camera_source       = camera_source,
+            server_url          = server_url,
+            server_fps          = server_fps,
+            server_bitrate      = server_bitrate,
+            box_topic           = box_topic,
+            box_center_topic    = box_center_topic,
+            target_topic        = target_topic,
+        )
+
+        log = node.get_logger().info
+        log(f"[Param] model_path        : {cfg.model_path}")
+        log(f"[Param] device            : {cfg.device}")
+        log(f"[Param] imgsz             : {cfg.imgsz}")
+        log(f"[Param] conf              : {cfg.conf}")
+        log(f"[Param] camera_source     : {cfg.camera_source}")
+        log(f"[Param] server_url        : {cfg.server_url}")
+        log(f"[Param] server_fps        : {cfg.server_fps}")
+        log(f"[Param] server_bitrate    : {cfg.server_bitrate}")
+        log(f"[Param] box_topic         : {cfg.box_topic}")
+        log(f"[Param] box_center_topic  : {cfg.box_center_topic}")
+        log(f"[Param] target_topic      : {cfg.target_topic}")
+        log("------------------------------------------------------")
+
+        return cfg
+    
 
 # ------------------------------------------------------------------------------------ #
 # FrameBuffer 獲取影像來源並放置至暫存區
@@ -185,9 +281,9 @@ class YoloSVEngine:
     )-> None:
         
         self.model_path = model_path
-        self.device = device
-        self.imgsz = imgsz
-        self.conf = conf
+        self.device     = device
+        self.imgsz      = imgsz
+        self.conf       = conf
 
         # 載入 YOLO 模型
         print("正在加載 YOLO 模型...")
@@ -295,7 +391,7 @@ class FFmpegStreamer:
             self.stop()
             raise
 
-    # -------------------------- 關閉 ffmpeg.stdin 管道-------------------------------- #
+    # ------------------------- 關閉 ffmpeg.stdin 管道-------------------------------- #
     def stop(self) -> None:
         """
         將 ffmpeg.stdin 通道關閉
@@ -334,70 +430,71 @@ class RosBridge:
         • node - ROS2 Node 節點 (Node)
     """
 
-    def __init__(self, node: Node, gps_timeout_sec: float = 1.0):
+    def __init__(self, node: Node, cfg: YoloVisionConfig):
         self.node = node
         self._gps_lock = threading.Lock()
-        self._current_gps: Tuple[float, float] = {}
+        self._gps_map: dict[int, Tuple[float, float]] = {}
+        self._t_gps: dict[int, Time] = {}
 
-        # 加上對應時間戳 用於確認資料是否有接收到 or 資料過舊
-        self._last_gps_time: Optional[rclpy.time.Time] = None
-        self._gps_timeout = rclpy.time.Duration(seconds=gps_timeout_sec)
-
-        # 建立 ROS2 Publisher
         self.box_pub = self.node.create_publisher(
             BoundingBox, 
-            "/box", 
+            cfg.box_topic, 
             qos_profile_sensor_data
         )
         self.box_center_pub = self.node.create_publisher(
             CenterBox, 
-            "/box_center", 
+            cfg.box_center_topic, 
             qos_profile_sensor_data
         )
 
-        # 建立 ROS2 Subscribe
         self.gps_sub = self.node.create_subscription(
-            NavSatFix,
-            "/target_position",
-            self._gps_callback,
+            TargetPosition,
+            cfg.target_topic,
+            self._target_position_callback,
             qos_profile_sensor_data
         )
 
     # ---------------------------- 訂閱 目標經緯度資訊 ---------------------------------- #
-    def _gps_callback(self, msg: NavSatFix) -> None:
-        lat = round(msg.latitude, 7)
-        lon = round(msg.longitude, 7)
+    def _target_position_callback(self, msg: TargetPosition) -> None:
+        tracker_id  = int(msg.position.header.frame_id)
+        lat         = round(msg.position.latitude, 7)
+        lon         = round(msg.position.longitude, 7)
+
+        now = self.node.get_clock().now()
+
         with self._gps_lock:
-            self._current_gps= (lat, lon)
-            self._last_gps_time = self.node.get_clock().now()
+            self._gps_map[tracker_id] = (lat, lon)
+            self._t_gps[tracker_id] = now
 
     # ------------------- 發送 [Key] -> (latitude, longitude) ------------------------ #
-    def get_gps_for(self, tracker_id: int) -> Tuple[float, float]:
-        """
-        args:
-            • tracker_id - SuperVision ID 標籤 (int)
-
-        returns:
-            • lat, lon - 經緯度 (Tuple[float, float]: lat, lon)
-        """
+    def get_target_position(self, tracker_id: int) -> Tuple[float, float]:
         now = self.node.get_clock().now()
-        timeout = rclpy.time.Duration(seconds=1.0)
+        timeout = Duration(seconds=1.0)
 
         with self._gps_lock:
-            if self._last_gps_time is None:
+            if tracker_id not in self._gps_map:
                 return (0.0, 0.0)
-            if (now - self._last_gps_time) > timeout:
+            if (now - self._t_gps[tracker_id]) > timeout:
                 return (0.0, 0.0)
-            return self._current_gps
+            return self._gps_map[tracker_id]
 
     # ----------------- 將 SuperVision 推論結果傳入 ROS2 消息發布 ------------------------ #
     def publish_detections(self, detections: sv.Detections, model_names) -> None:
+        now = self.node.get_clock().now().to_msg()
+
+        bbox_msg = BoundingBox()
+        bbox_msg.header.stamp = now
+
+        center_msg = CenterBox()
+        center_msg.header.stamp = now
+
         for box, cls, conf, tracker_id in zip(
             detections.xyxy,
             detections.class_id,
             detections.confidence,
-            detections.tracker_id
+            detections.tracker_id,
         ):
+            # --- BoundingBoxData ---
             bbox_data = BoundingBoxData()
             bbox_data.tracker_id = int(tracker_id)
             bbox_data.label = model_names[int(cls)]
@@ -406,71 +503,72 @@ class RosBridge:
             bbox_data.ymin = int(box[1])
             bbox_data.xmax = int(box[2])
             bbox_data.ymax = int(box[3])
+            bbox_msg.data.append(bbox_data)
 
-            bbox_msg = BoundingBox()
-            bbox_msg.header.stamp = self.node.get_clock().now().to_msg()
-            bbox_msg.data = [bbox_data]
-            self.box_pub.publish(bbox_msg)
-
+            # --- CenterBoxData ---
             x_center = int((box[0] + box[2]) / 2)
             y_center = int((box[1] + box[3]) / 2)
             center_data = CenterBoxData()
             center_data.tracker_id = int(tracker_id)
             center_data.x_center = x_center
             center_data.y_center = y_center
+            center_msg.data.append(center_data)
 
-            center_msg = CenterBox()
-            center_msg.header.stamp = self.node.get_clock().now().to_msg()
-            center_msg.data = [center_data]
-            self.box_center_pub.publish(center_msg)
+        self.box_pub.publish(bbox_msg)
+        self.box_center_pub.publish(center_msg)
 
 
 # ------------------------------------------------------------------------------------ #
 # 主 Node 組裝所有 component
 # ------------------------------------------------------------------------------------ #
-class Main(Node):
+class YoloVisionNode(Node):
     def __init__(self):
+        super().__init__(NODE_NAME)
 
-        # 1. 宣告與讀取參數
-        super().__init__('yolo_sv_gps_node')
-        self.get_logger().info(" 🔴 [啟動] yolo_sv_gps_node 節點")
+        # ------------------------------------------------------------------
+        # 1. 節點啟動訊息
+        # ------------------------------------------------------------------
+        self.get_logger().info(f"🔴 [啟動] {NODE_NAME} 節點")
         self.get_logger().info("------------------------------------------------------")
-        self._declare_parameters()
-        self._load_parameters()
 
-        # 2. 創建 FrameBuffer 影像暫存區
-        self.frame_buffer = FrameBuffer(self._camera_source, timeout=5.0, retry=1)
+        # ------------------------------------------------------------------
+        # 2. 讀取參數 / 影像暫存區 / ROSBridge 橋接器 / SuperVision 追蹤器 & 標籤器
+        # ------------------------------------------------------------------
+        self.cfg = YoloVisionConfig.from_node(self)
+        self.frame_buffer = FrameBuffer(self.cfg.camera_source, timeout=5.0, retry=1)
+        self.rosbridge = RosBridge(self, self.cfg)
+        self.box_annotator = sv.BoxAnnotator()
+        self.label_annotator = sv.LabelAnnotator()
         width, height = self.frame_buffer.get_frame_size()
         self.get_logger().info(f" 📷 Camera  Pixel  : {width}x{height}")
-        self.get_logger().info(f" 📷 Camera  URL    : {self._camera_source}")
+        self.get_logger().info(f" 📷 Camera  URL    : {self.cfg.camera_source}")
 
+        # ------------------------------------------------------------------
         # 3. 開啟 YOLO 推論
+        # ------------------------------------------------------------------
         self.yolo = YoloSVEngine(
-            self._model_path, 
-            device=self._device, 
-            imgsz=self._imgsz, 
-            conf=self._conf_thresh
+            self.cfg.model_path, 
+            device=self.cfg.device, 
+            imgsz=self.cfg.imgsz, 
+            conf=self.cfg.conf
         )
 
-        # 4. 開啟 FFmpegStreamer 影像流管道
+        # ------------------------------------------------------------------
+        # 4. 開啟 影像流管道
+        # ------------------------------------------------------------------
         self.ffmpeg = FFmpegStreamer(
-            self._rtsp_server_url, 
-            fps=self._fps, 
-            bitrate=self._ffmpeg_bitrate
+            self.cfg.server_url, 
+            fps     = self.cfg.server_fps, 
+            bitrate = self.cfg.server_bitrate
         )
         try:
             self.ffmpeg.start(width, height)
         except Exception as e:
             self.get_logger().error(f"ffmpeg 啟動失敗: {e}")
 
-        # 5. 建立 ROSBridge 橋接器
-        self.rosbridge = RosBridge(self)
-
-        # 6. 建立 SuperVision 追蹤器 & 標籤器
-        self.box_annotator = sv.BoxAnnotator()
-        self.label_annotator = sv.LabelAnnotator()
-
-        # 7. 建立多執行序
+        # ------------------------------------------------------------------
+        # 5. 建立多執行序
+        # ------------------------------------------------------------------
         self._stop_event = threading.Event()
         self._predict_thread = threading.Thread(
             target=self._predict_loop, name="PredictLoop", daemon=True)
@@ -481,72 +579,12 @@ class Main(Node):
         self._predict_thread.start()
         self._publish_thread.start()
 
-        # 8. FPS 計算
+        # ------------------------------------------------------------------
+        # 6. FPS 計算
+        # ------------------------------------------------------------------
         self._frame_count = 0
         self._start_time = time.time()
         self.fps = 0.0
-
-    # ---------------------------------- 參數宣告 -------------------------------------- #
-    def _declare_parameters(self) -> None:
-        pd = ParameterDescriptor
-        self.declare_parameter(
-            "camera_source",
-            "rtsp://user:user@192.168.168.108:554/cam/realmonitor?channel=1&subtype=0", 
-            pd(type=ParameterType.PARAMETER_STRING)
-        )
-
-        self.declare_parameter(
-            "rtsp_server_url", 
-            "rtsp://127.0.0.1:8554/live/stream", 
-            pd(type=ParameterType.PARAMETER_STRING)
-        )
-
-        self.declare_parameter(
-            "fps", 
-            25, 
-            pd(type=ParameterType.PARAMETER_INTEGER)
-        )
-
-        self.declare_parameter(
-            "ffmpeg_bitrate", 
-            "8M", 
-            pd(type=ParameterType.PARAMETER_STRING)
-        )
-
-        self.declare_parameter(
-            "model_path", 
-            "/home/fantasywilly/weight/Car_Model.pt", 
-            pd(type=ParameterType.PARAMETER_STRING)
-        )
-
-        self.declare_parameter(
-            "device", 
-            "cuda:0", 
-            pd(type=ParameterType.PARAMETER_STRING)
-        )
-
-        self.declare_parameter(
-            "imgsz", 
-            640, 
-            pd(type=ParameterType.PARAMETER_INTEGER)
-        )
-
-        self.declare_parameter(
-            "conf_thresh", 
-            0.5, 
-            pd(type=ParameterType.PARAMETER_DOUBLE)
-        )
-
-    # ---------------------------------- 讀取參數 -------------------------------------- #
-    def _load_parameters(self) -> None:
-        self._camera_source = self.get_parameter("camera_source").value
-        self._rtsp_server_url = self.get_parameter("rtsp_server_url").value
-        self._fps = int(self.get_parameter("fps").value)
-        self._ffmpeg_bitrate = self.get_parameter("ffmpeg_bitrate").value
-        self._model_path = self.get_parameter('model_path').get_parameter_value().string_value
-        self._device = self.get_parameter('device').get_parameter_value().string_value
-        self._imgsz = self.get_parameter('imgsz').get_parameter_value().integer_value
-        self._conf_thresh = self.get_parameter('conf_thresh').get_parameter_value().double_value
 
     # --------------------------- 讀取 FrameBuffer 並開始 YOLO ------------------------- #
     def _predict_loop(self) -> None:
@@ -577,7 +615,7 @@ class Main(Node):
                 time.sleep(0.1)
                 continue
 
-    # ----------------------- 發布影像推論結果至 ffmpeg 影像流管道 ---------------------- # 
+    # ------------------------ 發布影像推論結果至 ffmpeg 影像流管道 ----------------------- # 
     def _publish_loop(self) -> None:
         while rclpy.ok() and not self._stop_event.is_set():
             try:
@@ -594,11 +632,11 @@ class Main(Node):
                 labels = []
                 for cls, tracker_id in zip(detections.class_id, detections.tracker_id):
                     name = self.yolo.model.names[int(cls)]
-                    gps = self.rosbridge.get_gps_for(int(tracker_id))
-                    if gps == (0.0, 0.0):
+                    target_gps = self.rosbridge.get_target_position(int(tracker_id))
+                    if target_gps == (0.0, 0.0):
                         label = f"#{tracker_id} {name} - No GPS Data"
                     else:
-                        lat, lon = gps
+                        lat, lon = target_gps
                         label = f"#{tracker_id} {name} - [{lat:.7f}, {lon:.7f}]"
                     labels.append(label)
 
@@ -637,35 +675,44 @@ class Main(Node):
                 self.get_logger().error(f"_publish_loop error: {e}")
                 continue
 
-    # ---------------------------------- 關閉程式 -------------------------------------- #
-    def destroy_node(self):
+    # --------------------------------- 關閉程式 -------------------------------------- #
+    def cleanup(self):
         self._stop_event.set()
         self.frame_buffer.release()
         self.ffmpeg.stop()
+        
         if self._predict_thread.is_alive():
             self._predict_thread.join(timeout=1.0)
+
         if self._publish_thread.is_alive():
             self._publish_thread.join(timeout=1.0)
+
         super().destroy_node()
 
 
 # ------------------------------------------------------------------------------------ #
 # Entry point
 # ------------------------------------------------------------------------------------ #
-def main(args=None):
+def main(args=None) -> None:
+
     rclpy.init(args=args)
-    node = Main()
+    node = YoloVisionNode()
+    executor = MultiThreadedExecutor()
+
     try:
-        rclpy.spin(node)
+        executor.add_node(node)
+        executor.spin()
+
     except KeyboardInterrupt:
-        pass
+        node.get_logger().info("🟥 收到 Ctrl+C, 正在關閉節點...")
+
     finally:
-        node.destroy_node()
+        executor.shutdown()
+        node.cleanup()
+
+        node.get_logger().info("🟡 rclpy.shutdown() ...")
         rclpy.shutdown()
-        # 等待所有子執行緒結束
-        for thread in threading.enumerate():
-            if thread is not threading.current_thread():
-                thread.join()
+
 
 if __name__ == "__main__":
     main()

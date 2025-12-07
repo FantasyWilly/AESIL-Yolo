@@ -1,0 +1,12 @@
+# target.yaml
+yolo_vision_node:
+  ros__parameters:
+
+    # 發布 - 檢測方框數據
+    box_topic: "/camera_data_pub"
+
+    # 發布 - 檢測方框中心點
+    box_center_topic: "/laser_data_pub"
+
+    # 訂閱 - 目標物話題名稱
+    target_topic: "/target_position"

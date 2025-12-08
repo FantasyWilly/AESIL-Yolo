@@ -456,7 +456,7 @@ class RosBridge:
 
     # ---------------------------- 訂閱 目標經緯度資訊 ---------------------------------- #
     def _target_position_callback(self, msg: TargetPosition) -> None:
-        tracker_id  = int(msg.position.header.frame_id)
+        tracker_id  = int(msg.tracker_id)
         lat         = round(msg.position.latitude, 7)
         lon         = round(msg.position.longitude, 7)
 

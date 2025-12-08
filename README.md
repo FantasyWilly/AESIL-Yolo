@@ -100,11 +100,12 @@ source ~/.bashrc
     ros2 topic pub /target_position \
       target_position_msgs_pkg/msg/TargetPosition \
       "{
-        id: 'ReconnaissanceDrone',
+        vehicle_name: 'ReconnaissanceDrone',
+        tracker_id: 1,
         position: {
           header: {
             stamp: {sec: 0, nanosec: 0},
-            frame_id: 'map'
+            frame_id: ''
           },
           latitude: 24.1234567,
           longitude: 120.1234567,

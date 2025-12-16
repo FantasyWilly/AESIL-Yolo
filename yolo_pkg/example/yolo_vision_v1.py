@@ -8,7 +8,7 @@ Email   : bc697522h04@gmail.com
 SPDX-License-Identifier: Apache-2.0 
 
 版本:
-    • [V1]
+    • [Vision - V1]
     • [純視覺] 將影像計算經緯度顯示於各項 ID 編號上
 
 功能總覽:

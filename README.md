@@ -82,13 +82,13 @@ source ~/.bashrc
   - ROS2 Running - (Optional)
 
     ```bash
-    ros2 run yolo_pkg main_yolo_node
+    ros2 run yolo_pkg yolo_vision_node
     ```
 
   - ROS2 Launch - (Optional)
 
     ```bash
-    ros2 launch yolo_pkg main_yolo_launch.py
+    ros2 launch yolo_pkg yolo_vision_launch.py
     ```
     ---
 

@@ -1,4 +1,19 @@
 # stream.yaml
+yolo_laser_node:
+  ros__parameters:
+
+    # 影像來源
+    camera_source   : "rtsp://user:user@192.168.168.108:554/cam/realmonitor?channel=1&subtype=0"
+
+    # 伺服器地址
+    server_url      : "rtsp://127.0.0.1:8554/live/stream"
+
+    # 傳送至伺服器 FPS (盡量與原始影像畫面 FPS 一樣)
+    server_fps      : 25
+
+    # 伺服器傳輸頻寬
+    server_bitrate  : "8M"
+
 yolo_vision_node:
   ros__parameters:
 

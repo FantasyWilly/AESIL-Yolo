@@ -24,7 +24,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'main_yolo_node = yolo_pkg.main_yolo_node:main',
+            'yolo_laser_node    = yolo_pkg.main_yolo_laser_node:main',
+            'yolo_vision_node   = yolo_pkg.main_yolo_vision_node:main',
         ],
     },
 )

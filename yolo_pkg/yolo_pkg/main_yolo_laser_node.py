@@ -2,14 +2,14 @@
 # -*- coding: utf-8 -*-
 
 """
-File    : yolo_vision_v1.py
+File    : yolo_laser_v1.py
 Author  : FantasyWilly
 Email   : bc697522h04@gmail.com
 SPDX-License-Identifier: Apache-2.0 
 
 版本:
-    • [V1]
-    • [純視覺] 將影像計算經緯度顯示於各項 ID 編號上
+    • [Laser - V1]
+    • [雷射測距] 將雷射測距經緯度顯示於各項 ID 編號上
 
 功能總覽:
     • 啟用 YOLO 影像辨識
@@ -57,14 +57,14 @@ from target_position_msgs_pkg.msg import TargetPosition
 # ------------------------------------------------------------------------------------ #
 # 常數 定義
 # ------------------------------------------------------------------------------------ #
-NODE_NAME = "yolo_vision_node"    # Node  節點名稱
+NODE_NAME = "yolo_laser_node"    # Node  節點名稱
 
 
 # ------------------------------------------------------------------------------------ #
 # Config dataclass (讀取參數)
 # ------------------------------------------------------------------------------------ #
 @dataclass
-class YoloVisionConfig:
+class YoloLaserConfig:
     # 參數 (yolo.yaml)
     model_path: str
     device: str
@@ -83,7 +83,7 @@ class YoloVisionConfig:
     target_topic:str
 
     @classmethod
-    def from_node(cls, node: Node) -> "YoloVisionConfig":
+    def from_node(cls, node: Node) -> "YoloLaserConfig":
         # 宣告參數
         node.declare_parameter("model_path", "/home/fantasywilly/weight/Car_Model.pt")
         node.declare_parameter("device", "cuda:0")
@@ -147,7 +147,7 @@ class YoloVisionConfig:
 
         return cfg
     
-
+    
 # ------------------------------------------------------------------------------------ #
 # FrameBuffer 獲取影像來源並放置至暫存區
 # ------------------------------------------------------------------------------------ #
@@ -281,9 +281,9 @@ class YoloSVEngine:
     )-> None:
         
         self.model_path = model_path
-        self.device     = device
-        self.imgsz      = imgsz
-        self.conf       = conf
+        self.device = device
+        self.imgsz = imgsz
+        self.conf = conf
 
         # 載入 YOLO 模型
         print("正在加載 YOLO 模型...")
@@ -430,17 +430,19 @@ class RosBridge:
         • node - ROS2 Node 節點 (Node)
     """
 
-    def __init__(self, node: Node, cfg: YoloVisionConfig):
+    def __init__(self, node: Node, cfg: YoloLaserConfig):
         self.node = node
         self._gps_lock = threading.Lock()
-        self._gps_map: dict[int, Tuple[float, float]] = {}
-        self._t_gps: dict[int, Time] = {}
+
+        self._target_gps: Tuple[float, float] = (0.0, 0.0)
+        self._t_gps: Optional[Time] = None
 
         self.box_pub = self.node.create_publisher(
             BoundingBox, 
             cfg.box_topic, 
             qos_profile_sensor_data
         )
+
         self.box_center_pub = self.node.create_publisher(
             CenterBox, 
             cfg.box_center_topic, 
@@ -450,33 +452,36 @@ class RosBridge:
         self.gps_sub = self.node.create_subscription(
             TargetPosition,
             cfg.target_topic,
-            self._target_position_callback,
+            self._gps_callback,
             qos_profile_sensor_data
         )
 
     # ---------------------------- 訂閱 目標經緯度資訊 ---------------------------------- #
-    def _target_position_callback(self, msg: TargetPosition) -> None:
-        tracker_id  = int(msg.tracker_id)
-        lat         = round(msg.position.latitude, 7)
-        lon         = round(msg.position.longitude, 7)
-
-        now = self.node.get_clock().now()
-
+    def _gps_callback(self, msg: TargetPosition) -> None:
+        lat = round(msg.position.latitude, 7)
+        lon = round(msg.position.longitude, 7)
         with self._gps_lock:
-            self._gps_map[tracker_id] = (lat, lon)
-            self._t_gps[tracker_id] = now
+            self._target_gps    = (lat, lon)
+            self._t_gps         = self.node.get_clock().now()
 
     # ------------------- 發送 [Key] -> (latitude, longitude) ------------------------ #
-    def get_target_position(self, tracker_id: int) -> Tuple[float, float]:
+    def get_gps_for(self, tracker_id: int) -> Tuple[float, float]:
+        """
+        args:
+            • tracker_id - SuperVision ID 標籤 (int)
+
+        returns:
+            • lat, lon - 經緯度 (Tuple[float, float]: lat, lon)
+        """
         now = self.node.get_clock().now()
         timeout = Duration(seconds=1.0)
 
         with self._gps_lock:
-            if tracker_id not in self._gps_map:
+            if self._t_gps is None:
                 return (0.0, 0.0)
-            if (now - self._t_gps[tracker_id]) > timeout:
+            if (now - self._t_gps) > timeout:
                 return (0.0, 0.0)
-            return self._gps_map[tracker_id]
+            return self._target_gps
 
     # ----------------- 將 SuperVision 推論結果傳入 ROS2 消息發布 ------------------------ #
     def publish_detections(self, detections: sv.Detections, model_names) -> None:
@@ -519,9 +524,9 @@ class RosBridge:
 
 
 # ------------------------------------------------------------------------------------ #
-# 主 Node 組裝所有 component
+# YoloLaserNode 主程式
 # ------------------------------------------------------------------------------------ #
-class YoloVisionNode(Node):
+class YoloLaserNode(Node):
     def __init__(self):
         super().__init__(NODE_NAME)
 
@@ -534,7 +539,7 @@ class YoloVisionNode(Node):
         # ------------------------------------------------------------------
         # 2. 讀取參數 / 影像暫存區 / ROSBridge 橋接器 / SuperVision 追蹤器 & 標籤器
         # ------------------------------------------------------------------
-        self.cfg = YoloVisionConfig.from_node(self)
+        self.cfg = YoloLaserConfig.from_node(self)
         self.frame_buffer = FrameBuffer(self.cfg.camera_source, timeout=5.0, retry=1)
         self.rosbridge = RosBridge(self, self.cfg)
         self.box_annotator = sv.BoxAnnotator()
@@ -632,11 +637,11 @@ class YoloVisionNode(Node):
                 labels = []
                 for cls, tracker_id in zip(detections.class_id, detections.tracker_id):
                     name = self.yolo.model.names[int(cls)]
-                    target_gps = self.rosbridge.get_target_position(int(tracker_id))
-                    if target_gps == (0.0, 0.0):
+                    gps = self.rosbridge.get_gps_for(int(tracker_id))
+                    if gps == (0.0, 0.0):
                         label = f"#{tracker_id} {name} - No GPS Data"
                     else:
-                        lat, lon = target_gps
+                        lat, lon = gps
                         label = f"#{tracker_id} {name} - [{lat:.7f}, {lon:.7f}]"
                     labels.append(label)
 
@@ -696,7 +701,7 @@ class YoloVisionNode(Node):
 def main(args=None) -> None:
 
     rclpy.init(args=args)
-    node = YoloVisionNode()
+    node = YoloLaserNode()
     executor = MultiThreadedExecutor()
 
     try:
@@ -712,7 +717,6 @@ def main(args=None) -> None:
 
         node.get_logger().info("🟡 rclpy.shutdown() ...")
         rclpy.shutdown()
-
 
 if __name__ == "__main__":
     main()

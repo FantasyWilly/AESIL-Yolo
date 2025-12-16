@@ -1,4 +1,19 @@
 # yolo.yaml
+yolo_laser_node:
+  ros__parameters:
+
+    # Model 路徑
+    model_path: "/home/fantasywilly/weight/Car_Model.pt"
+
+    # 硬體裝置
+    device: "cuda:0"
+
+    # IMGSZ SIZE
+    imgsz: 640
+
+    # 信心度閥值
+    conf: 0.5
+
 yolo_vision_node:
   ros__parameters:
 

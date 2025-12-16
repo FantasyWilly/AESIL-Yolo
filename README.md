@@ -66,14 +66,19 @@ source ~/.bashrc
   * `/box_center`
 
   Parameters :
-  * `camera_source`       - rtsp 原影像地址
-  * `rtsp_server_url`     - 伺服器傳輸 rtsp 影像地址
-  * `fps`                 - 伺服器傳輸 fps  幀數           (default `25`)
-  * `ffmpeg_bitrate`      - 影像流碼率                    (default `8M`)
-  * `model_path`          - 權重檔路徑 
-  * `device`              - 使用 CPU, GPU(CUDA) 推理      (default `cuda:0`)
-  * `imgsz`               - 模型大小                      (default `640`)
-  * `conf_thresh`         - 信心度閥值                    (default `0.5`)
+  * `model_path`        - 權重檔路徑 
+  * `device`            - 使用 CPU, GPU(CUDA) 推理  
+  * `imgsz`             - 模型大小                  
+  * `conf`              - 信心度閥值
+        
+  * `camera_source`     - 影像來源
+  * `server_url`        - 伺服器地址
+  * `server_fps`        - 傳送至伺服器 FPS (盡量與原始影像畫面 FPS 一樣)
+  * `server_bitrate`    - 伺服器傳輸頻寬                   
+
+  * `box_topic`         - [Pub] - 檢測方框數據
+  * `box_center_topic`  - [Pub] - 檢測方框中心點
+  * `target_topic`      - [Sub] - 目標物話題名稱
 
   ---
 

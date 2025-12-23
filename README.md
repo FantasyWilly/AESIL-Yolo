@@ -66,19 +66,20 @@ source ~/.bashrc
   * `/box_center`
 
   Parameters :
-  * `model_path`        - 權重檔路徑 
-  * `device`            - 使用 CPU, GPU(CUDA) 推理  
-  * `imgsz`             - 模型大小                  
-  * `conf`              - 信心度閥值
+  * `model_path`          - 權重檔路徑 
+  * `device`              - 使用 CPU, GPU(CUDA) 推理  
+  * `imgsz`               - 模型大小                  
+  * `conf`                - 信心度閥值
         
-  * `camera_source`     - 影像來源
-  * `server_url`        - 伺服器地址
-  * `server_fps`        - 傳送至伺服器 FPS (盡量與原始影像畫面 FPS 一樣)
-  * `server_bitrate`    - 伺服器傳輸頻寬                   
+  * `camera_source`       - 影像來源
+  * `server_url`          - 伺服器地址
+  * `server_fps`          - 傳送至伺服器 FPS (盡量與原始影像畫面 FPS 一樣)
+  * `server_bitrate`      - 傳至伺服器輸出量                   
 
-  * `box_topic`         - [Pub] - 檢測方框數據
-  * `box_center_topic`  - [Pub] - 檢測方框中心點
-  * `target_topic`      - [Sub] - 目標物話題名稱
+  * `box_topic`           - [Pub] - 檢測方框數據
+  * `box_center_topic`    - [Pub] - 檢測方框中心點
+  * `target_topic`        - [Sub] - 目標物話題名稱
+  * `target_vehicle_name` - TargetPosition 消息內部 vehicle_name 名稱
 
   ---
 
@@ -87,12 +88,14 @@ source ~/.bashrc
   - ROS2 Running - (Optional)
 
     ```bash
+    ros2 run yolo_pkg yolo_laser_node
     ros2 run yolo_pkg yolo_vision_node
     ```
 
   - ROS2 Launch - (Optional)
 
     ```bash
+    ros2 launch yolo_pkg yolo_laser_launch.py
     ros2 launch yolo_pkg yolo_vision_launch.py
     ```
     ---

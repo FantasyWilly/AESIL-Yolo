@@ -11,6 +11,9 @@ yolo_laser_node:
     # 訂閱 - 目標物話題名稱
     target_topic: "/target_position"
 
+    # TargetPosition 內部 vehicle_name 名稱 (過濾資料)
+    target_vehicle_name: "ReconnaissanceDrone"
+
 yolo_vision_node:
   ros__parameters:
 
@@ -22,3 +25,6 @@ yolo_vision_node:
 
     # 訂閱 - 目標物話題名稱
     target_topic: "/target_position"
+
+    # TargetPosition 內部 vehicle_name 名稱 (過濾資料)
+    target_vehicle_name: "ReconnaissanceDrone"

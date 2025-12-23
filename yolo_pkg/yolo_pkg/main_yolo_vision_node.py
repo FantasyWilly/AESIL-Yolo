@@ -57,7 +57,8 @@ from target_position_msgs_pkg.msg import TargetPosition
 # ------------------------------------------------------------------------------------ #
 # 常數 定義
 # ------------------------------------------------------------------------------------ #
-NODE_NAME = "yolo_vision_node"    # Node  節點名稱
+NODE_NAME = "yolo_vision_node"  # Node  節點名稱
+NODE_VERSION = "V1"             # Node  節點版本
 
 
 # ------------------------------------------------------------------------------------ #
@@ -80,7 +81,8 @@ class YoloVisionConfig:
     # 參數 (target.yaml)
     box_topic: str
     box_center_topic: str
-    target_topic:str
+    target_topic: str
+    target_vehicle_name: str
 
     @classmethod
     def from_node(cls, node: Node) -> "YoloVisionConfig":
@@ -102,47 +104,59 @@ class YoloVisionConfig:
         node.declare_parameter("box_topic", "/box")
         node.declare_parameter("box_center_topic", "/box_center")
         node.declare_parameter("target_topic", "/target_position")
+        node.declare_parameter("target_vehicle_name", "ReconnaissanceDrone")
 
         # 讀取參數
         model_path          = node.get_parameter("model_path").value
         device              = node.get_parameter("device").value
         imgsz               = node.get_parameter("imgsz").value
         conf                = node.get_parameter("conf").value
+
         camera_source       = node.get_parameter("camera_source").value
         server_url          = node.get_parameter("server_url").value
         server_fps          = node.get_parameter("server_fps").value
         server_bitrate      = node.get_parameter("server_bitrate").value
+
         box_topic           = node.get_parameter("box_topic").value
         box_center_topic    = node.get_parameter("box_center_topic").value
         target_topic        = node.get_parameter("target_topic").value
+        target_vehicle_name = node.get_parameter("target_vehicle_name").value
         
-
         cfg = cls(
             model_path          = model_path,
             device              = device,
             imgsz               = imgsz,
             conf                = conf,
+
             camera_source       = camera_source,
             server_url          = server_url,
             server_fps          = server_fps,
             server_bitrate      = server_bitrate,
+
             box_topic           = box_topic,
             box_center_topic    = box_center_topic,
             target_topic        = target_topic,
+            target_vehicle_name = target_vehicle_name,
         )
 
         log = node.get_logger().info
-        log(f"[Param] model_path        : {cfg.model_path}")
-        log(f"[Param] device            : {cfg.device}")
-        log(f"[Param] imgsz             : {cfg.imgsz}")
-        log(f"[Param] conf              : {cfg.conf}")
-        log(f"[Param] camera_source     : {cfg.camera_source}")
-        log(f"[Param] server_url        : {cfg.server_url}")
-        log(f"[Param] server_fps        : {cfg.server_fps}")
-        log(f"[Param] server_bitrate    : {cfg.server_bitrate}")
-        log(f"[Param] box_topic         : {cfg.box_topic}")
-        log(f"[Param] box_center_topic  : {cfg.box_center_topic}")
-        log(f"[Param] target_topic      : {cfg.target_topic}")
+        log(f"[YAML]: yolo.yaml")
+        log(f"[Param] model_path            : {cfg.model_path}")
+        log(f"[Param] device                : {cfg.device}")
+        log(f"[Param] imgsz                 : {cfg.imgsz}")
+        log(f"[Param] conf                  : {cfg.conf}")
+        log("------------------------------------------------------")
+        log(f"[YAML]: stream.yaml")
+        log(f"[Param] camera_source         : {cfg.camera_source}")
+        log(f"[Param] server_url            : {cfg.server_url}")
+        log(f"[Param] server_fps            : {cfg.server_fps}")
+        log(f"[Param] server_bitrate        : {cfg.server_bitrate}")
+        log("------------------------------------------------------")
+        log(f"[YAML]: target.yaml")
+        log(f"[Param] box_topic             : {cfg.box_topic}")
+        log(f"[Param] box_center_topic      : {cfg.box_center_topic}")
+        log(f"[Param] target_topic          : {cfg.target_topic}")
+        log(f"[Param] target_vehicle_name   : {cfg.target_vehicle_name}")
         log("------------------------------------------------------")
 
         return cfg
@@ -432,6 +446,7 @@ class RosBridge:
 
     def __init__(self, node: Node, cfg: YoloVisionConfig):
         self.node = node
+        self._target_vehicle_name = cfg.target_vehicle_name
         self._gps_lock = threading.Lock()
         self._gps_map: dict[int, Tuple[float, float]] = {}
         self._t_gps: dict[int, Time] = {}
@@ -456,12 +471,18 @@ class RosBridge:
 
     # ---------------------------- 訂閱 目標經緯度資訊 ---------------------------------- #
     def _target_position_callback(self, msg: TargetPosition) -> None:
-        tracker_id  = int(msg.tracker_id)
-        lat         = round(msg.position.latitude, 7)
-        lon         = round(msg.position.longitude, 7)
+        # 1. 載具名稱過濾
+        if msg.vehicle_name != self._target_vehicle_name:
+            return
+
+        # 2. 抓取資料
+        tracker_id = int(msg.tracker_id)
+        lat = round(msg.position.latitude, 7)
+        lon = round(msg.position.longitude, 7)
 
         now = self.node.get_clock().now()
 
+        # 3. 儲存資料
         with self._gps_lock:
             self._gps_map[tracker_id] = (lat, lon)
             self._t_gps[tracker_id] = now
@@ -519,7 +540,7 @@ class RosBridge:
 
 
 # ------------------------------------------------------------------------------------ #
-# 主 Node 組裝所有 component
+# 主節點 (負責 ROS I/O + 狀態管理)
 # ------------------------------------------------------------------------------------ #
 class YoloVisionNode(Node):
     def __init__(self):
@@ -528,7 +549,8 @@ class YoloVisionNode(Node):
         # ------------------------------------------------------------------
         # 1. 節點啟動訊息
         # ------------------------------------------------------------------
-        self.get_logger().info(f"🔴 [啟動] {NODE_NAME} 節點")
+        self.get_logger().info(f"🔴 [啟動({NODE_VERSION})]: {NODE_NAME} 節點")
+        self.get_logger().info(f"🔴 [版本資訊]: YOLO 偵測方框 + 貼上 Vision 計算經緯度")
         self.get_logger().info("------------------------------------------------------")
 
         # ------------------------------------------------------------------

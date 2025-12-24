@@ -2,10 +2,19 @@
 
 ## <div align="center">Outline</div>
 
+- [依賴項 (Dependencies)](#dependencies)
 - [程式下載 (Downloads)](#downloads)
 - [影像串流 (Live Stream)](#live-stream)
 - [影像辨識 (AI Detectition)](#yolo)
 - [補充說明 (Additional information)](#補充說明)
+
+## <div align="center">Dependencies</div>
+
+> ★ 需要其它功能包依賴 or 送假資料
+
+AESIL-Target (https://github.com/FantasyWilly/AESIL-Target.git)  
+
+---
 
 ## <div align="center">Downloads</div>
 
@@ -48,12 +57,12 @@ source ~/.bashrc
 
 ## <div align="center">YOLO</div>
 
-  ### [ 影像辨識 ] - YOLO
+  ### [ Laser - V1 ] 
 
   功能導覽 :
   * 啟用 YOLO 影像辨識
   * 啟用 SuperVision 追蹤器
-  * 接收 目標經緯度資訊並貼上畫面上
+  * 接收 目標經緯度資訊並貼上各項 ID 編號上
 
   Node :
   * `yolo_vision_node`
@@ -65,21 +74,24 @@ source ~/.bashrc
   * `/box`
   * `/box_center`
 
-  Parameters :
-  * `model_path`          - 權重檔路徑 
-  * `device`              - 使用 CPU, GPU(CUDA) 推理  
-  * `imgsz`               - 模型大小                  
-  * `conf`                - 信心度閥值
-        
-  * `camera_source`       - 影像來源
-  * `server_url`          - 伺服器地址
-  * `server_fps`          - 傳送至伺服器 FPS (盡量與原始影像畫面 FPS 一樣)
-  * `server_bitrate`      - 傳至伺服器輸出量                   
+  ---
 
-  * `box_topic`           - [Pub] - 檢測方框數據
-  * `box_center_topic`    - [Pub] - 檢測方框中心點
-  * `target_topic`        - [Sub] - 目標物話題名稱
-  * `target_vehicle_name` - TargetPosition 消息內部 vehicle_name 名稱
+  ### [ Vision - V1 ]
+
+  功能導覽 :
+  * 啟用 YOLO 影像辨識
+  * 啟用 SuperVision 追蹤器
+  * 接收 目標 ID 不同經緯度資訊並貼上各項 ID 編號上
+
+  Node :
+  * `yolo_vision_node`
+
+  Subscribe Topics :
+  * `/target_position`
+
+  Publisher Topics :
+  * `/box`
+  * `/box_center`
 
   ---
 
@@ -88,15 +100,15 @@ source ~/.bashrc
   - ROS2 Running - (Optional)
 
     ```bash
-    ros2 run yolo_pkg yolo_laser_node
-    ros2 run yolo_pkg yolo_vision_node
+    ros2 run yolo_pkg yolo_laser_node           # 雷射
+    ros2 run yolo_pkg yolo_vision_node          # 影像
     ```
 
   - ROS2 Launch - (Optional)
 
     ```bash
-    ros2 launch yolo_pkg yolo_laser_launch.py
-    ros2 launch yolo_pkg yolo_vision_launch.py
+    ros2 launch yolo_pkg yolo_laser_launch.py   # 雷射
+    ros2 launch yolo_pkg yolo_vision_launch.py  # 影像
     ```
     ---
 

@@ -2,13 +2,13 @@
 # -*- coding: utf-8 -*-
 
 """
-File    : yolo_laser_v2.py
+File    : yolo_laser_v1_extra.py
 Author  : FantasyWilly
 Email   : bc697522h04@gmail.com
 SPDX-License-Identifier: Apache-2.0 
 
 版本:
-    • [Laser - V2]
+    • [Laser - V1(Extra)]
     • [雷射測距] 將雷射測距經緯度顯示於各項 ID 編號上
     • [儲存影片] 將影像儲存至本地端
 
@@ -60,7 +60,7 @@ from target_position_msgs_pkg.msg import TargetPosition
 # 常數 定義
 # ------------------------------------------------------------------------------------ #
 NODE_NAME = "yolo_laser_node"   # Node  節點名稱
-NODE_VERSION = "V2"             # Node  節點版本
+NODE_VERSION = "V1(Extra)"      # Node  節點版本
 
 
 # ------------------------------------------------------------------------------------ #
@@ -81,10 +81,10 @@ class YoloLaserConfig:
     server_bitrate: str
 
     # 參數 (target.yaml)
+    topic_prefix: str
+    target_topic: str
     box_topic: str
     box_center_topic: str
-    target_topic: str
-    target_vehicle_name: str
 
     @classmethod
     def from_node(cls, node: Node) -> "YoloLaserConfig":
@@ -103,10 +103,10 @@ class YoloLaserConfig:
         node.declare_parameter("server_fps", 25)
         node.declare_parameter("server_bitrate", "8M")
 
+        node.declare_parameter("topic_prefix", "")
         node.declare_parameter("box_topic", "/box")
         node.declare_parameter("box_center_topic", "/box_center")
         node.declare_parameter("target_topic", "/target_position")
-        node.declare_parameter("target_vehicle_name", "ReconnaissanceDrone")
 
         # 讀取參數
         model_path          = node.get_parameter("model_path").value
@@ -119,11 +119,21 @@ class YoloLaserConfig:
         server_fps          = node.get_parameter("server_fps").value
         server_bitrate      = node.get_parameter("server_bitrate").value
 
-        box_topic           = node.get_parameter("box_topic").value
-        box_center_topic    = node.get_parameter("box_center_topic").value
-        target_topic        = node.get_parameter("target_topic").value
-        target_vehicle_name = node.get_parameter("target_vehicle_name").value
+        topic_prefix        = node.get_parameter("topic_prefix").value
+        target_suffix       = node.get_parameter("target_topic").value
+        box_suffix          = node.get_parameter("box_topic").value
+        box_center_suffix   = node.get_parameter("box_center_topic").value
+
+        # 組合 其它 Topic 資訊 (前綴 + 話題名稱)
+        def resolve_topic(prefix: str, suffix: str) -> str:
+            p = prefix.rstrip("/")
+            s = suffix.lstrip("/")
+            return f"{p}/{s}"
         
+        target_topic        = resolve_topic(topic_prefix, target_suffix)
+        box_topic           = resolve_topic(topic_prefix, box_suffix)
+        box_center_topic    = resolve_topic(topic_prefix, box_center_suffix)
+
         cfg = cls(
             model_path          = model_path,
             device              = device,
@@ -135,10 +145,10 @@ class YoloLaserConfig:
             server_fps          = server_fps,
             server_bitrate      = server_bitrate,
 
+            topic_prefix        = topic_prefix,
+            target_topic        = target_topic,
             box_topic           = box_topic,
             box_center_topic    = box_center_topic,
-            target_topic        = target_topic,
-            target_vehicle_name = target_vehicle_name,
         )
 
         log = node.get_logger().info
@@ -155,10 +165,10 @@ class YoloLaserConfig:
         log(f"[Param] server_bitrate        : {cfg.server_bitrate}")
         log("------------------------------------------------------")
         log(f"[YAML]: target.yaml")
-        log(f"[Param] box_topic             : {cfg.box_topic}")
-        log(f"[Param] box_center_topic      : {cfg.box_center_topic}")
-        log(f"[Param] target_topic          : {cfg.target_topic}")
-        log(f"[Param] target_vehicle_name   : {cfg.target_vehicle_name}")
+        log(f"[Param] topic_prefix      : {cfg.topic_prefix}")
+        log(f"[Param] target_topic      : {cfg.target_topic}")
+        log(f"[Param] box_topic         : {cfg.box_topic}")
+        log(f"[Param] box_center_topic  : {cfg.box_center_topic}")
         log("------------------------------------------------------")
 
         return cfg
@@ -487,10 +497,16 @@ class RosBridge:
 
     def __init__(self, node: Node, cfg: YoloLaserConfig):
         self.node = node
-        self._target_vehicle_name = cfg.target_vehicle_name
         self._gps_lock = threading.Lock()
         self._target_gps: Tuple[float, float] = (0.0, 0.0)
         self._t_gps: Optional[Time] = None
+
+        self.node.create_subscription(
+            TargetPosition,
+            cfg.target_topic,
+            self._target_gps_callback,
+            qos_profile_sensor_data
+        )
 
         self.box_pub = self.node.create_publisher(
             BoundingBox, 
@@ -504,20 +520,8 @@ class RosBridge:
             qos_profile_sensor_data
         )
 
-        self.gps_sub = self.node.create_subscription(
-            TargetPosition,
-            cfg.target_topic,
-            self._gps_callback,
-            qos_profile_sensor_data
-        )
-
     # ---------------------------- 訂閱 目標經緯度資訊 ---------------------------------- #
-    def _gps_callback(self, msg: TargetPosition) -> None:
-        # 1. 載具名稱過濾
-        if msg.vehicle_name != self._target_vehicle_name:
-            return
-
-        # 2. 抓取資料        
+    def _target_gps_callback(self, msg: TargetPosition) -> None:      
         lat = round(msg.position.latitude, 7)
         lon = round(msg.position.longitude, 7)
         with self._gps_lock:

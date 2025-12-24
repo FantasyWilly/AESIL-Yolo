@@ -79,10 +79,10 @@ class YoloVisionConfig:
     server_bitrate: str
 
     # 參數 (target.yaml)
+    topic_prefix: str
+    target_topic: str
     box_topic: str
     box_center_topic: str
-    target_topic: str
-    target_vehicle_name: str
 
     @classmethod
     def from_node(cls, node: Node) -> "YoloVisionConfig":
@@ -101,10 +101,10 @@ class YoloVisionConfig:
         node.declare_parameter("server_fps", 25)
         node.declare_parameter("server_bitrate", "8M")
 
+        node.declare_parameter("topic_prefix", "")
+        node.declare_parameter("target_topic", "/target_position")
         node.declare_parameter("box_topic", "/box")
         node.declare_parameter("box_center_topic", "/box_center")
-        node.declare_parameter("target_topic", "/target_position")
-        node.declare_parameter("target_vehicle_name", "ReconnaissanceDrone")
 
         # 讀取參數
         model_path          = node.get_parameter("model_path").value
@@ -117,11 +117,21 @@ class YoloVisionConfig:
         server_fps          = node.get_parameter("server_fps").value
         server_bitrate      = node.get_parameter("server_bitrate").value
 
-        box_topic           = node.get_parameter("box_topic").value
-        box_center_topic    = node.get_parameter("box_center_topic").value
-        target_topic        = node.get_parameter("target_topic").value
-        target_vehicle_name = node.get_parameter("target_vehicle_name").value
+        topic_prefix        = node.get_parameter("topic_prefix").value
+        target_suffix       = node.get_parameter("target_topic").value
+        box_suffix          = node.get_parameter("box_topic").value
+        box_center_suffix   = node.get_parameter("box_center_topic").value
+
+        # 組合 其它 Topic 資訊 (前綴 + 話題名稱)
+        def resolve_topic(prefix: str, suffix: str) -> str:
+            p = prefix.rstrip("/")
+            s = suffix.lstrip("/")
+            return f"{p}/{s}"
         
+        target_topic        = resolve_topic(topic_prefix, target_suffix)
+        box_topic           = resolve_topic(topic_prefix, box_suffix)
+        box_center_topic    = resolve_topic(topic_prefix, box_center_suffix)
+
         cfg = cls(
             model_path          = model_path,
             device              = device,
@@ -133,30 +143,30 @@ class YoloVisionConfig:
             server_fps          = server_fps,
             server_bitrate      = server_bitrate,
 
+            topic_prefix        = topic_prefix,
+            target_topic        = target_topic,
             box_topic           = box_topic,
             box_center_topic    = box_center_topic,
-            target_topic        = target_topic,
-            target_vehicle_name = target_vehicle_name,
         )
 
         log = node.get_logger().info
         log(f"[YAML]: yolo.yaml")
-        log(f"[Param] model_path            : {cfg.model_path}")
-        log(f"[Param] device                : {cfg.device}")
-        log(f"[Param] imgsz                 : {cfg.imgsz}")
-        log(f"[Param] conf                  : {cfg.conf}")
+        log(f"[Param] model_path        : {cfg.model_path}")
+        log(f"[Param] device            : {cfg.device}")
+        log(f"[Param] imgsz             : {cfg.imgsz}")
+        log(f"[Param] conf              : {cfg.conf}")
         log("------------------------------------------------------")
         log(f"[YAML]: stream.yaml")
-        log(f"[Param] camera_source         : {cfg.camera_source}")
-        log(f"[Param] server_url            : {cfg.server_url}")
-        log(f"[Param] server_fps            : {cfg.server_fps}")
-        log(f"[Param] server_bitrate        : {cfg.server_bitrate}")
+        log(f"[Param] camera_source     : {cfg.camera_source}")
+        log(f"[Param] server_url        : {cfg.server_url}")
+        log(f"[Param] server_fps        : {cfg.server_fps}")
+        log(f"[Param] server_bitrate    : {cfg.server_bitrate}")
         log("------------------------------------------------------")
         log(f"[YAML]: target.yaml")
-        log(f"[Param] box_topic             : {cfg.box_topic}")
-        log(f"[Param] box_center_topic      : {cfg.box_center_topic}")
-        log(f"[Param] target_topic          : {cfg.target_topic}")
-        log(f"[Param] target_vehicle_name   : {cfg.target_vehicle_name}")
+        log(f"[Param] topic_prefix      : {cfg.topic_prefix}")
+        log(f"[Param] target_topic      : {cfg.target_topic}")
+        log(f"[Param] box_topic         : {cfg.box_topic}")
+        log(f"[Param] box_center_topic  : {cfg.box_center_topic}")
         log("------------------------------------------------------")
 
         return cfg
@@ -446,10 +456,16 @@ class RosBridge:
 
     def __init__(self, node: Node, cfg: YoloVisionConfig):
         self.node = node
-        self._target_vehicle_name = cfg.target_vehicle_name
         self._gps_lock = threading.Lock()
         self._gps_map: dict[int, Tuple[float, float]] = {}
         self._t_gps: dict[int, Time] = {}
+
+        self.node.create_subscription(
+            TargetPosition,
+            cfg.target_topic,
+            self._target_gps_callback,
+            qos_profile_sensor_data
+        )
 
         self.box_pub = self.node.create_publisher(
             BoundingBox, 
@@ -462,27 +478,13 @@ class RosBridge:
             qos_profile_sensor_data
         )
 
-        self.gps_sub = self.node.create_subscription(
-            TargetPosition,
-            cfg.target_topic,
-            self._target_position_callback,
-            qos_profile_sensor_data
-        )
-
     # ---------------------------- 訂閱 目標經緯度資訊 ---------------------------------- #
-    def _target_position_callback(self, msg: TargetPosition) -> None:
-        # 1. 載具名稱過濾
-        if msg.vehicle_name != self._target_vehicle_name:
-            return
-
-        # 2. 抓取資料
+    def _target_gps_callback(self, msg: TargetPosition) -> None:
         tracker_id = int(msg.tracker_id)
         lat = round(msg.position.latitude, 7)
         lon = round(msg.position.longitude, 7)
-
         now = self.node.get_clock().now()
 
-        # 3. 儲存資料
         with self._gps_lock:
             self._gps_map[tracker_id] = (lat, lon)
             self._t_gps[tracker_id] = now

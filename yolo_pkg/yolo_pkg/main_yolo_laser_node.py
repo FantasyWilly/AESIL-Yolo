@@ -358,7 +358,7 @@ class FFmpegStreamer:
         self, 
         rtsp_url: str, 
         fps: int = 30, 
-        bitrate: str = "8M"
+        bitrate: str = "2M"
     ) -> None:
         
         self.rtsp_url = rtsp_url

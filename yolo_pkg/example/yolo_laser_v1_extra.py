@@ -101,7 +101,7 @@ class YoloLaserConfig:
         )
         node.declare_parameter("server_url", "rtsp://127.0.0.1:8554/live/stream")
         node.declare_parameter("server_fps", 25)
-        node.declare_parameter("server_bitrate", "8M")
+        node.declare_parameter("server_bitrate", "2M")
 
         node.declare_parameter("topic_prefix", "")
         node.declare_parameter("box_topic", "/box")
@@ -399,7 +399,7 @@ class FFmpegStreamer:
         self, 
         rtsp_url: str, 
         fps: int = 30, 
-        bitrate: str = "8M"
+        bitrate: str = "2M"
     ) -> None:
         
         self.rtsp_url = rtsp_url

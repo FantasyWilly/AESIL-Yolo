@@ -323,6 +323,7 @@ class YoloSVRtspNode(Node):
             y_center = int((box[1] + box[3]) / 2)
             center_data = CenterBoxData()
             center_data.tracker_id = int(tracker_id)
+            center_data.label = model_names[int(cls)]
             center_data.x_center = x_center
             center_data.y_center = y_center
 

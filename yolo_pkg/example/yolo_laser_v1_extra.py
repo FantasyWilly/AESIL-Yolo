@@ -89,7 +89,7 @@ class YoloLaserConfig:
     @classmethod
     def from_node(cls, node: Node) -> "YoloLaserConfig":
         # 宣告參數
-        node.declare_parameter("model_path", "/home/fantasywilly/weight/Car_Model.pt")
+        node.declare_parameter("model_path", "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_pkg/model/YOLOv8/Car_Model.pt")
         node.declare_parameter("device", "cuda:0")
         node.declare_parameter("imgsz", 640)
         node.declare_parameter("conf", 0.5)

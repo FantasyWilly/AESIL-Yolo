@@ -10,8 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # RTSP camera source URL (拉影像流地址) 
 CAMERA_SOURCE: str = (
-    "rtsp://user:user@192.168.168.108:554/"
-    "cam/realmonitor?channel=1&subtype=0"
+    "rtsp://admin:53373957@192.168.144.108:554/cam/realmonitor?channel=1&subtype=0"
 )
 
 # RTSP server push URL (推影像流伺服器地址)

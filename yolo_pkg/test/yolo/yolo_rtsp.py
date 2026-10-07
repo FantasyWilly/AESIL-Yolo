@@ -173,7 +173,7 @@ class YoloRtspNode(Node):
             f"-r {fps} -i - "
             "-c:v libx264 -preset ultrafast -tune zerolatency "
             f"-b:v 4M -bufsize 4M "
-            "-pix_fmt yuv420p -g 30 -an "
+            f"-pix_fmt yuv420p -g {self.fps} -an "
             f"-f rtsp {url}"
         )
         return subprocess.Popen(

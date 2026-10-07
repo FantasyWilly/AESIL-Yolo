@@ -386,7 +386,7 @@ class FFmpegStreamer:
                 f"-r {self.fps} -i - "
                 "-c:v libx264 -preset ultrafast -tune zerolatency "
                 f"-b:v {self.bitrate} -bufsize {self.bitrate} "
-                "-pix_fmt yuv420p -g 30 -an "
+                f"-pix_fmt yuv420p -g {self.fps} -an "
                 f"-f rtsp {self.rtsp_url}"
             )
             args = shlex.split(cmd)

@@ -186,7 +186,7 @@ class YoloSVRtspNode(Node):
             f"-r {self.frame_rate} -i - "
             "-c:v libx264 -preset ultrafast -tune zerolatency "
             f"-b:v 4M -bufsize 4M "
-            "-pix_fmt yuv420p -g 30 -an "
+            f"-pix_fmt yuv420p -g {self.fps} -an "
             f"-f rtsp {self.rtsp_server_url}"
         )
         self.get_logger().info(f"FFmpeg command: {ffmpeg_command}")

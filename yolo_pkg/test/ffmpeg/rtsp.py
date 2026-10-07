@@ -185,12 +185,20 @@ class RTSPServer:
     # --------------------------- 建立 ffmpeg 影像流通道 ------------------------------- # 
     def _launch_ffmpeg(self, width, height, url: str, fps: int) -> subprocess.Popen:
         cmd = (
-            "ffmpeg -y -f rawvideo -pix_fmt bgr24 "
+            "ffmpeg -y "
+            "-f rawvideo "
+            "-pix_fmt bgr24 "
             f"-s {width}x{height} "
-            f"-r {fps} -i - "
-            "-c:v libx264 -preset ultrafast -tune zerolatency "
-            f"-b:v 4M -bufsize 4M "
-            "-pix_fmt yuv420p -g 30 -an "
+            f"-r {fps} "
+            "-i - "
+            "-c:v libx264 "
+            "-preset ultrafast "
+            "-tune zerolatency "
+            "-b:v 2M "
+            "-bufsize 2M "
+            "-pix_fmt yuv420p "
+            f"-g {fps} "
+            "-an "
             f"-f rtsp {url}"
         )
         return subprocess.Popen(

@@ -24,7 +24,7 @@ FPS: int = 25
 TIMEOUT: float = 5.0
 
 # model path (Model 路徑)
-MODEL_PATH: str = "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_pkg/model/YOLOv8/Car_Model.pt"
+MODEL_PATH: str = "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_pkg/model/YOLOv8/Car.pt"
 
 # device (運行設備)
 DEVICE: str = "cuda:0"

@@ -7,6 +7,9 @@
   <maintainer email="bc697522h04@gmail.com">fantasywilly</maintainer>
   <license>TODO: License declaration</license>
 
+  <exec_depend>yolo_core_pkg</exec_depend>
+  <exec_depend>yolo_msgs_pkg</exec_depend>
+
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>

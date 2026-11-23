@@ -1,0 +1,28 @@
+description: Ultralytics 2026Car model trained on yaml/Car.yaml
+author: Ultralytics
+date: "2026-11-18T06:44:08.388695+00:00"
+version: "8.4.214"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+head: Detect
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: Car
+args:
+  data: coco128.yaml
+  name: hailo8l
+  fraction: 1.0
+  conf: 0.25
+  iou: 0.5
+  quantize: 8
+  simplify: true
+channels: 3
+end2end: false
+hailo_arch: hailo8l
+nms: true
+semantic_baked: false

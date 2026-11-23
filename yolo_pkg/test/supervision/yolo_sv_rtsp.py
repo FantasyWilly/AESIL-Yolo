@@ -122,7 +122,7 @@ class YoloSVRtspNode(Node):
         self.declare_parameter('timeout', 5)
         self.declare_parameter('rtsp_server_url', 'rtsp://127.0.0.1:8554/live/stream')
         self.declare_parameter('frame_rate', 25)
-        self.declare_parameter('model_path', '/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_pkg/model/YOLOv8/Car_Model.pt')
+        self.declare_parameter('model_path', '/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/Car.pt')
         self.declare_parameter('device', 'cuda:0')
         self.declare_parameter('imgsz', 640)
         self.declare_parameter('conf_thresh', 0.5)

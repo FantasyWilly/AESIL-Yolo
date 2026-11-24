@@ -37,7 +37,7 @@ from rclpy.node import Node
 from cv_bridge import CvBridge
 from sensor_msgs.msg import Image
 
-# 專案內部模組庫
+# 專案模組
 from yolo_config import CAMERA_SOURCE, TIMEOUT
 from yolo_config import MODEL_PATH, DEVICE, IMGSZ, CONFIDENCE
 from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData

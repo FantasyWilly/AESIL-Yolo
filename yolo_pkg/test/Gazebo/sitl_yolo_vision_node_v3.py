@@ -43,7 +43,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
-# 專案內部模組庫
+# 專案模組
 from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData
 from yolo_msgs_pkg.msg import CenterBox, CenterBoxData
 

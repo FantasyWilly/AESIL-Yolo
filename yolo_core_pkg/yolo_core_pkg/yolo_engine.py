@@ -19,7 +19,6 @@ SPDX-License-Identifier: Apache-2.0
 # Import
 # ------------------------------------------------------------------------------------ #
 # 標準庫
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,8 +34,7 @@ from rclpy.node import Node
 from rclpy.logging import get_logger
 from rclpy.qos import qos_profile_sensor_data
 
-
-# 專案內部模組庫
+# 專案模組
 from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData
 from yolo_msgs_pkg.msg import CenterBox, CenterBoxData
 

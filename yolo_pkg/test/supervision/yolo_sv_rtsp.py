@@ -39,7 +39,7 @@ from ultralytics import YOLO
 import rclpy
 from rclpy.node import Node
 
-# 專案內部模組庫
+# 專案模組
 from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData, CenterBox, CenterBoxData
 
 

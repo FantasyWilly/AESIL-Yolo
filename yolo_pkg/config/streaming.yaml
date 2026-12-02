@@ -1,0 +1,7 @@
+/**:
+  ros__parameters:
+
+    # --- 影像串流 輸出地址 --- #
+    server_url: "rtsp://127.0.0.1:8554/live/stream"
+    server_fps: 30
+    server_bitrate: "2M"

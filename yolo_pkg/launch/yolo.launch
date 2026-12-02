@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<launch>
+
+  <!-- Hardware, Image Source, YOLO Mode, Detect Mode -->
+  <arg name="hardware" default="NVGPU" description="NVGPU, PiNPU"/>
+  <arg name="source" default="v4l2" description="v4l2, rtsp, udp, shm, pi_mipi"/>
+  <arg name="mode" default="yolo" description="yolo, yolo_sv, yolo_sv_detect"/>
+  <arg name="detect" default="detect_vision" description="detect_vision, detect_laser"/>
+ 
+  <!-- YAML Setting -->
+  <arg name="source_config" default="$(find-pkg-share yolo_pkg)/config/source.yaml"/>
+  <arg name="yolo_config" default="$(find-pkg-share yolo_pkg)/config/yolo.yaml"/>
+  <arg name="streaming_config" default="$(find-pkg-share yolo_pkg)/config/streaming.yaml"/>
+  
+  <!-- Include YOLO node launch -->
+  <include file="$(find-pkg-share yolo_pkg)/launch/node.launch">
+    <arg name="hardware" value="$(var hardware)"/>
+    <arg name="source" value="$(var source)"/>
+    <arg name="mode" value="$(var mode)"/>
+    <arg name="detect" value="$(var detect)"/>
+    <arg name="source_config" value="$(var source_config)"/>
+    <arg name="yolo_config" value="$(var yolo_config)"/>
+    <arg name="streaming_config" value="$(var streaming_config)"/>
+  </include>
+</launch>

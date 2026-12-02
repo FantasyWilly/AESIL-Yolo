@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Hardware, Image Source, YOLO Mode, Detect Mode -->
+  <arg name="hardware" default="NVGPU" description="NVGPU, PiNPU"/>
+  <arg name="source" default="v4l2" description="v4l2, rtsp, udp, shm, pi_mipi"/>
+  <arg name="mode" default="yolo" description="yolo, yolo_sv, yolo_sv_detect"/>
+  <arg name="detect" default="detect_vision" description="detect_vision, detect_laser"/>
+
+  <!-- YAML Setting -->
+  <arg name="source_config" default="$(find-pkg-share yolo_pkg)/config/source.yaml"/>
+  <arg name="yolo_config" default="$(find-pkg-share yolo_pkg)/config/yolo.yaml"/>
+  <arg name="streaming_config" default="$(find-pkg-share yolo_pkg)/config/streaming.yaml"/>
+
+  <!-- ROS2 console output format -->
+  <set_env name="RCUTILS_CONSOLE_OUTPUT_FORMAT" value="[{severity}] [{name}]: {message}"/>
+
+  <!-- YOLO node -->
+  <node pkg="yolo_pkg" exec="yolo_node" name="yolo_node" output="screen">
+    <!-- Load YAML configurations -->
+    <param from="$(var source_config)"/>
+    <param from="$(var yolo_config)"/>
+    <param from="$(var streaming_config)"/>
+
+    <!-- Override parameters -->
+    <param name="select_model_device" value="$(var hardware)"/>
+    <param name="source_type" value="$(var source)"/>
+    <param name="mode" value="$(var mode)"/>
+    <param name="detect" value="$(var detect)"/>
+  </node>
+</launch>

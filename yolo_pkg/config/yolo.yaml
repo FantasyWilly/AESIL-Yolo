@@ -1,32 +1,25 @@
-# yolo.yaml
-# -------------------------------------- Laser --------------------------------------- #
-yolo_laser_node:
+/**:
   ros__parameters:
 
-    # Model 路徑
-    model_path: "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/2026Car.pt"
+    # --- 選擇硬體 & YOLO 偵測結果發布至 ROS2 --- #
+    select_model_device: "NVGPU"
+    yolo_topic_prefix: ""
+    box_topic: "/box"
+    box_center_topic: "/box_center"
 
-    # 硬體裝置
-    device: "cuda:0"
+    # --- 硬體設備與相對應重檔參數設定 --- #
+    # NVIDIA GPU
+    nvgpu:
+      yolo_model_path: "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/Car.pt"
+      device: "cuda:0"
+      imgsz: 640
+      conf: 0.25
 
-    # IMGSZ SIZE
-    imgsz: 640
+    # Raspberry Pi NPU
+    pinpu:
+      yolo_model_path: "/home/pi5/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/Hailo_Car/Car.hef"
+      conf: 0.25
 
-    # 信心度閥值
-    conf: 0.5
-
-# -------------------------------------- Vision -------------------------------------- #
-yolo_vision_node:
-  ros__parameters:
-
-    # Model 路徑
-    model_path: "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/2026Car.pt"
-
-    # 硬體裝置
-    device: "cuda:0"
-
-    # IMGSZ SIZE
-    imgsz: 640
-
-    # 信心度閥值
-    conf: 0.5
+    # --- 僅 yolo_sv_detect 模式讀取參數 --- #
+    target_topic: "/target_position"
+    target_timeout: 1.0

@@ -19,7 +19,6 @@ SPDX-License-Identifier: Apache-2.0
 # Import
 # ------------------------------------------------------------------------------------ #
 # 標準庫
-from dataclasses import dataclass
 from pathlib import Path
 
 # 第三方套件
@@ -29,186 +28,20 @@ import supervision as sv
 import yaml
 from ultralytics import YOLO
 
-# ROS 2 Python API
+# ROS2 Python API
 from rclpy.node import Node
-from rclpy.logging import get_logger
 from rclpy.qos import qos_profile_sensor_data
 
 # 專案模組
+from yolo_core_pkg.yolo_config import BaseYoloVisionConfig
 from yolo_msgs_pkg.msg import BoundingBox, BoundingBoxData
 from yolo_msgs_pkg.msg import CenterBox, CenterBoxData
 
 
 # ------------------------------------------------------------------------------------ #
-# YoloVisionConfig
-# ------------------------------------------------------------------------------------ #
-@dataclass
-class YoloVisionConfig:
-    """
-    適用於 NVIDIA GPU
-    YOLO 相關參數設定
-
-    args:
-        • model_path        - 模型路徑
-        • device            - 運算核心
-        • imgsz             - 模型大小
-        • conf              - 信心度閥值
-
-        • yolo_topic_prefix - 話題前綴
-        • box_topic         - 目標框話題
-        • box_center_topic  - 目標框中心話題
-    """
-    # YOLO 參數
-    yolo_model_path: str
-    device: str
-    imgsz: int
-    conf:float
-
-    # ROS 參數
-    yolo_topic_prefix: str
-    box_topic: str
-    box_center_topic: str
-
-    @classmethod
-    def from_node(cls, node: Node) -> "YoloVisionConfig":
-        # --- 宣告參數 --- #
-        node.declare_parameter(
-            "yolo_model_path", 
-            "/home/fantasywilly/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/2026Car.pt"
-        )
-        node.declare_parameter("device", "cuda:0")
-        node.declare_parameter("imgsz", 640)
-        node.declare_parameter("conf", 0.2)
-
-        node.declare_parameter("yolo_topic_prefix", "")
-        node.declare_parameter("box_topic", "/box")
-        node.declare_parameter("box_center_topic", "/box_center")
-
-        # --- 讀取參數 --- #
-        yolo_model_path         = node.get_parameter("yolo_model_path").value
-        device                  = node.get_parameter("device").value
-        imgsz                   = node.get_parameter("imgsz").value
-        conf                    = node.get_parameter("conf").value
-
-        yolo_topic_prefix       = node.get_parameter("yolo_topic_prefix").value
-        box_suffix              = node.get_parameter("box_topic").value
-        box_center_suffix       = node.get_parameter("box_center_topic").value
-
-        # 組合 其它 Topic 資訊 (前綴 + 話題名稱)
-        def resolve_topic(prefix: str, suffix: str) -> str:
-            p = prefix.rstrip("/")
-            s = suffix.lstrip("/")
-            return f"{p}/{s}"
-        
-        box_topic               = resolve_topic(yolo_topic_prefix, box_suffix)
-        box_center_topic        = resolve_topic(yolo_topic_prefix, box_center_suffix)
-
-        cfg = cls(
-            yolo_model_path     = yolo_model_path,
-            device              = device,
-            imgsz               = imgsz,
-            conf                = conf,
-
-            yolo_topic_prefix   = yolo_topic_prefix,
-            box_topic           = box_topic,
-            box_center_topic    = box_center_topic,
-        )
-
-        log = node.get_logger().info
-        log(f"[YAML]: YOLO Config")
-        log(f"[Param] yolo_model_path       : {cfg.yolo_model_path}")
-        log(f"[Param] device                : {cfg.device}")
-        log(f"[Param] imgsz                 : {cfg.imgsz}")
-        log(f"[Param] conf                  : {cfg.conf}")
-        log(f"[Param] yolo_topic_prefix     : {cfg.yolo_topic_prefix}")
-        log(f"[Param] box_topic             : {cfg.box_topic}")
-        log(f"[Param] box_center_topic      : {cfg.box_center_topic}")
-        log("-------------------------------------------------------------------------")
-
-        return cfg
-
-
-# ------------------------------------------------------------------------------------ #
-# PiYoloVisionConfig
-# ------------------------------------------------------------------------------------ #
-@dataclass
-class PiYoloVisionConfig:
-    """
-    適用於 NVIDIA GPU
-    YOLO 相關參數設定
-
-    args:
-        • model_path        - 模型路徑 (.hef 檔 & 資料夾內必須包含 metadata.yaml 檔)
-        • conf              - 信心度閥值 (必須大於 metadata.yaml)
-
-        • yolo_topic_prefix - 話題前綴
-        • box_topic         - 目標框話題
-        • box_center_topic  - 目標框中心話題
-    """
-    # YOLO 參數
-    yolo_model_path     : str
-    conf                : float = 0.5
-
-    # ROS 參數
-    yolo_topic_prefix   : str = ""
-    box_topic           : str = "/box"
-    box_center_topic    : str = "/box_center"
-
-    @classmethod
-    def from_node(cls, node: Node) -> "YoloVisionConfig":
-        # --- 宣告參數 --- #
-        node.declare_parameter(
-            "yolo_model_path", 
-            "/home/pi5/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/Hailo_Car/2026Car.hef"
-        )
-        node.declare_parameter("conf", 0.25)
-
-        node.declare_parameter("yolo_topic_prefix", "")
-        node.declare_parameter("box_topic", "/box")
-        node.declare_parameter("box_center_topic", "/box_center")
-
-        # --- 讀取參數 --- #
-        yolo_model_path         = node.get_parameter("yolo_model_path").value
-        conf                    = node.get_parameter("conf").value
-
-        yolo_topic_prefix       = node.get_parameter("yolo_topic_prefix").value
-        box_suffix              = node.get_parameter("box_topic").value
-        box_center_suffix       = node.get_parameter("box_center_topic").value
-
-        # 組合 其它 Topic 資訊 (前綴 + 話題名稱)
-        def resolve_topic(prefix: str, suffix: str) -> str:
-            p = prefix.rstrip("/")
-            s = suffix.lstrip("/")
-            return f"{p}/{s}"
-        
-        box_topic               = resolve_topic(yolo_topic_prefix, box_suffix)
-        box_center_topic        = resolve_topic(yolo_topic_prefix, box_center_suffix)
-
-        cfg = cls(
-            yolo_model_path     = yolo_model_path,
-            conf                = conf,
-
-            yolo_topic_prefix   = yolo_topic_prefix,
-            box_topic           = box_topic,
-            box_center_topic    = box_center_topic,
-        )
-
-        log = node.get_logger().info
-        log(f"[YAML]: PiYOLO Config")
-        log(f"[Param] yolo_model_path       : {cfg.yolo_model_path}")
-        log(f"[Param] conf                  : {cfg.conf}")
-        log(f"[Param] yolo_topic_prefix     : {cfg.yolo_topic_prefix}")
-        log(f"[Param] box_topic             : {cfg.box_topic}")
-        log(f"[Param] box_center_topic      : {cfg.box_center_topic}")
-        log("-------------------------------------------------------------------------")
-
-        return cfg
-
-
-# ------------------------------------------------------------------------------------ #
 # YOLO 推論 & SuperVision 追蹤器
 # ------------------------------------------------------------------------------------ #
-class YoloSVEngine:
+class NVGPUYoloSVEngine:
     """
     適用於 NVIDIA GPU
     載入 YOLO 模型 & Supervison MOT 追蹤器
@@ -225,7 +58,8 @@ class YoloSVEngine:
         model_path  : str, 
         device      : str = "cuda:0", 
         imgsz       : int = 640, 
-        conf        : float = 0.5
+        conf        : float = 0.5,
+        use_tracking: bool = True,
     )-> None:
         
         self.model_path = model_path
@@ -235,7 +69,8 @@ class YoloSVEngine:
 
         # 載入 YOLO 模型 & MOT 追蹤器 (SuperVision ByteTrack)
         self.model = YOLO(self.model_path, task="detect")
-        self.tracker = sv.ByteTrack()
+        self.last_result = None
+        self.tracker = sv.ByteTrack() if use_tracking else None
 
     # --- 模型推理 --- #
     def predict_frame(self, frame: np.ndarray) -> sv.Detections:
@@ -255,7 +90,10 @@ class YoloSVEngine:
             conf=self.conf,
             verbose=False
         )
-        det = sv.Detections.from_ultralytics(results[0])
+        self.last_result = results[0]
+        det = sv.Detections.from_ultralytics(self.last_result)
+        if self.tracker is None:
+            return det
         tracked = self.tracker.update_with_detections(detections=det)
         return tracked
 
@@ -277,6 +115,7 @@ class PiNPUYoloSVEngine:
         self,
         model_path  : str,
         conf        : float = 0.25,
+        use_tracking: bool = True,
     ) -> None:
 
         # 載入 Pi Hailo 專用 NPU 套件
@@ -303,7 +142,7 @@ class PiNPUYoloSVEngine:
 
         # 載入 Hailo HEF 模型 & 初始化 Supervision ByteTrack 追蹤器
         self.hef = HEF(str(model_path))
-        self.tracker = sv.ByteTrack()
+        self.tracker = sv.ByteTrack() if use_tracking else None
 
         # 取得 Hailo HEF 模型 輸入尺寸
         self.input_info = self.hef.get_input_vstream_infos()[0]
@@ -437,6 +276,8 @@ class PiNPUYoloSVEngine:
             left,
             top,
         )
+        if self.tracker is None:
+            return detections
         return self.tracker.update_with_detections(detections)
 
     # --- 節點結束釋放資源 --- #
@@ -463,7 +304,7 @@ class YoloROSBridge:
     args:
         • node - ROS2 Node 節點 (Node)
     """
-    def __init__(self, node: Node, cfg: YoloVisionConfig):
+    def __init__(self, node: Node, cfg: BaseYoloVisionConfig):
         self.node = node
         self.box_pub = self.node.create_publisher(
             BoundingBox, 
@@ -486,11 +327,15 @@ class YoloROSBridge:
         center_msg = CenterBox()
         center_msg.header.stamp = now
 
+        tracker_ids = detections.tracker_id
+        if tracker_ids is None:
+            tracker_ids = np.full(len(detections), -1, dtype=int)
+
         for box, cls, conf, tracker_id in zip(
             detections.xyxy,
             detections.class_id,
             detections.confidence,
-            detections.tracker_id,
+            tracker_ids,
         ):
             # BoundingBoxData
             bbox_data = BoundingBoxData()

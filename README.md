@@ -10,9 +10,9 @@
 
 ## <div align="center">Dependencies</div>
 
-> ★ 需要其它功能包依賴 or 送假資料
+> ★ 需要其它功能包依賴
 
-AESIL-Target (https://github.com/FantasyWilly/AESIL-Target.git)  
+AESIL-VIsionCore (https://github.com/FantasyWilly/AESIL-VisionCore.git)  
 
 ---
 
@@ -57,62 +57,62 @@ source ~/.bashrc
 
 ## <div align="center">YOLO</div>
 
-  ### [ Laser - V1 ] 
+  > 方法 1
 
-  功能導覽 :
-  * 啟用 YOLO 影像辨識
-  * 啟用 SuperVision 追蹤器
-  * 接收 目標經緯度資訊並貼上各項 ID 編號上
-
-  Node :
-  * `yolo_vision_node`
-
-  Subscribe Topics :
-  * `/target_position`
-
-  Publisher Topics :
-  * `/box`
-  * `/box_center`
-
-  ---
-
-  ### [ Vision - V1 ]
-
-  功能導覽 :
-  * 啟用 YOLO 影像辨識
-  * 啟用 SuperVision 追蹤器
-  * 接收 目標 ID 不同經緯度資訊並貼上各項 ID 編號上
-
-  Node :
-  * `yolo_vision_node`
-
-  Subscribe Topics :
-  * `/target_position`
-
-  Publisher Topics :
-  * `/box`
-  * `/box_center`
-
-  ---
-
-  > ★ 二種方式開啟程式 ( Optional )
-
-  - ROS2 Running - (Optional)
+  - *Step1* 將 yolo.launch 複製至 HOME 底下
 
     ```bash
-    ros2 run yolo_pkg yolo_laser_node           # 雷射
-    ros2 run yolo_pkg yolo_vision_node          # 影像
+    cp ~/<your_path>/yolo_pkg/launch/yolo.launch ~/ 
     ```
 
-  - ROS2 Launch - (Optional)
+  - *Step2* 修改 yolo.launch 檔
 
-    ```bash
-    ros2 launch yolo_pkg yolo_laser_launch.py   # 雷射
-    ros2 launch yolo_pkg yolo_vision_launch.py  # 影像
+    ```xml
+    <arg name="hardware"  default="NVGPU"           description="NVGPU, PiNPU"/>
+    <arg name="source"    default="v4l2"            description="v4l2, rtsp, udp, shm, pi_mipi"/>
+    <arg name="mode"      default="yolo"            description="yolo, yolo_sv, yolo_sv_detect"/>
+    <arg name="detect"    default="detect_vision"   description="detect_vision, detect_laser"/>
     ```
     ---
 
-  > ★ Easy Test ( 送出假的經緯度資訊 )
+  - *Step3* 開啟 launch 檔
+
+    ```bash
+    ros2 launch yolo.launch
+    ```
+    ---
+
+  > 方法 2
+
+  - *範例 A* 
+
+    ```bash
+    ros2 launch yolo_pkg yolo.launch \
+      hardware:=PiNPU \
+      source:=pi_mipi \
+      mode:=yolo_sv_detect \
+      detect:=detect_laser
+    ```
+
+  - *範例 B*
+
+    ```bash
+    ros2 launch yolo_pkg yolo.launch \
+      source:=rtsp \
+      source_config:=/<your_path>/source.yaml
+    ```
+    ---
+
+  > 查看可修改參數
+
+  ```bash
+  ros2 launch yolo_pkg yolo.launch --show-args
+  ```
+  ---
+
+## <div align="center">補充說明</div>
+
+  > ★ 測試影像接收經緯度資訊 ( 當 mode = yolo_sv_detect )
 
   - 終端機輸入 (Bash)
 
@@ -132,35 +132,5 @@ source ~/.bashrc
           altitude: 10.0
         }
       }" -r 1
-    ```
-    ---
-
-## <div align="center">補充說明</div>
-
-  ### [ 影像串流 ] - ffmpeg & Mediamtx
-
-  > ★ 影像畫質降低 or 採用可變幀率傳送至 Mediamtx Server ( 盡量將畫質調為 720P )
-
-  - 降低畫質為 720P
-
-    ```bash
-    "-vf \"scale=1280:720\" "           # 加上這行 scale filter
-    ```
-    ---
-
-  - 採用可變幀率 FPS 傳送
-
-    *Step1. 刪除固定 FPS 傳送指令*
-    ```bash
-    f"-r {self.fps} -i - "
-    ```
-    ---
-
-    *Step2. 添加以下指令*
-    ```bash
-    "-fflags +genpts "                   # 自動 PTS
-    "-vsync 0 "                          # passthrough VFR
-    "-use_wallclock_as_timestamps 1 "    # RTSP 時間戳
-    "-i - "                              # 從 stdin 讀
     ```
     ---

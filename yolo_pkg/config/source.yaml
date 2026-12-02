@@ -1,0 +1,36 @@
+/**:
+  ros__parameters:
+
+    # --- FrameBuffer 共用參數 --- #
+    open_timeout: 5.0
+    retry: 1
+
+    # --- V4L2 / SHM / Pi MIPI 共用影像參數 --- #
+    src_width: 1280
+    src_height: 720
+    src_fps: 30.0
+
+    # --- V4L2 --- #
+    device: "/dev/video0"
+    src_fourcc: "MJPG"
+
+    # --- RTSP --- #
+    src_url: "rtsp://192.168.144.108"
+
+    # --- UDP --- #
+    udp_host: "127.0.0.1"
+    udp_port: 5600
+
+    # --- SHM --- #
+    src_path: "/tmp/streaming.sock"
+
+    # --- Pi MIPI --- #
+    camera_num: 0
+
+    camera_controls:
+      AeEnable: true
+      AwbEnable: true
+      Brightness: 0.0
+      Contrast: 1.0
+      Saturation: 1.0
+      Sharpness: 1.0

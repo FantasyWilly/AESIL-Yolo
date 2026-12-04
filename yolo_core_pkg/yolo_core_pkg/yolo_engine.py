@@ -39,12 +39,12 @@ from yolo_msgs_pkg.msg import CenterBox, CenterBoxData
 
 
 # ------------------------------------------------------------------------------------ #
-# YOLO 推論 & SuperVision 追蹤器
+# YOLO 推論
 # ------------------------------------------------------------------------------------ #
 class NVGPUYoloSVEngine:
     """
     適用於 NVIDIA GPU
-    載入 YOLO 模型 & Supervison MOT 追蹤器
+    載入 YOLO 模型
 
     args:
         • model_path    - 模型路徑 (.pt or .engine 檔)
@@ -59,7 +59,6 @@ class NVGPUYoloSVEngine:
         device      : str = "cuda:0", 
         imgsz       : int = 640, 
         conf        : float = 0.5,
-        use_tracking: bool = True,
     )-> None:
         
         self.model_path = model_path
@@ -67,21 +66,20 @@ class NVGPUYoloSVEngine:
         self.imgsz      = imgsz
         self.conf       = conf
 
-        # 載入 YOLO 模型 & MOT 追蹤器 (SuperVision ByteTrack)
+        # 載入 YOLO 模型
         self.model = YOLO(self.model_path, task="detect")
         self.last_result = None
-        self.tracker = sv.ByteTrack() if use_tracking else None
 
     # --- 模型推理 --- #
     def predict_frame(self, frame: np.ndarray) -> sv.Detections:
         """
-        使用 YOLO 模型推理 並 傳入結果 -> SuperVision MOT 追蹤器 -> 輸出最終結果
+        使用 YOLO 模型推論並回傳偵測結果, 不執行追蹤
 
         args:
             • frame     - 影像 BGR 矩陣  (np.ndarray)
 
         returns:
-            • tracked   - Supervision 推論結果物件  (sv.Detections)
+            • detections - Supervision 推論結果物件  (sv.Detections)
         """
         results = self.model.predict(
             source=frame,
@@ -92,19 +90,16 @@ class NVGPUYoloSVEngine:
         )
         self.last_result = results[0]
         det = sv.Detections.from_ultralytics(self.last_result)
-        if self.tracker is None:
-            return det
-        tracked = self.tracker.update_with_detections(detections=det)
-        return tracked
+        return det
 
 
 # ------------------------------------------------------------------------------------ #
-# Pi NPU YOLO 推論 & Supervision ByteTrack 追蹤器
+# Pi NPU YOLO 推論
 # ------------------------------------------------------------------------------------ #
 class PiNPUYoloSVEngine:
     """
     適用於 Pi NPU
-    載入 YOLO 模型 & Supervison MOT 追蹤器
+    載入 YOLO 模型
 
     args:
         • model_path    - 模型路徑 (.hef)
@@ -115,7 +110,6 @@ class PiNPUYoloSVEngine:
         self,
         model_path  : str,
         conf        : float = 0.25,
-        use_tracking: bool = True,
     ) -> None:
 
         # 載入 Pi Hailo 專用 NPU 套件
@@ -140,9 +134,8 @@ class PiNPUYoloSVEngine:
         name_items = enumerate(names) if isinstance(names, list) else names.items()
         self.names = {int(class_id): str(name) for class_id, name in name_items}
 
-        # 載入 Hailo HEF 模型 & 初始化 Supervision ByteTrack 追蹤器
+        # 載入 Hailo HEF 模型
         self.hef = HEF(str(model_path))
-        self.tracker = sv.ByteTrack() if use_tracking else None
 
         # 取得 Hailo HEF 模型 輸入尺寸
         self.input_info = self.hef.get_input_vstream_infos()[0]
@@ -276,9 +269,7 @@ class PiNPUYoloSVEngine:
             left,
             top,
         )
-        if self.tracker is None:
-            return detections
-        return self.tracker.update_with_detections(detections)
+        return detections
 
     # --- 節點結束釋放資源 --- #
     def close(self) -> None:

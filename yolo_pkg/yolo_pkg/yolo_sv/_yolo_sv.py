@@ -28,13 +28,13 @@ import numpy as np
 
 # 專案模組
 from yolo_core_pkg.yolo_config import BaseYoloVisionConfig
-from yolo_pkg.yolo._yolo import YoloMode
+from yolo_pkg.base_yolo._base_yolo import BaseYoloMode
 
 
 # ------------------------------------------------------------------------------------ #
 # YOLO 與 Supervision 追蹤模式
 # ------------------------------------------------------------------------------------ #
-class YoloSVMode(YoloMode):
+class YoloSVMode(BaseYoloMode):
     # ---------------------------- 初始化元件與狀態 ---------------------------- #
     def __init__(
         self, 
@@ -49,8 +49,7 @@ class YoloSVMode(YoloMode):
             base_config - YOLO 基礎與硬體設定
         """
 
-        # --- 初始化 --- #
-        super().__init__(node, base_config, use_tracking = True)
+        super().__init__(node, base_config, use_bytetrack = True)
 
     # ---------------------------- 建立目標標籤 ---------------------------- #
     def label(self, class_id: int, tracker_id: int) -> str:

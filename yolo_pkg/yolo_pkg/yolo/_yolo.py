@@ -20,31 +20,27 @@ SPDX-License-Identifier: Apache-2.0
 # ------------------------------------------------------------------------------------ #
 # Import
 # ------------------------------------------------------------------------------------ #
-# ROS2 Python API
-from rclpy.node import Node
-
 # 第三方套件
 import numpy as np
 import supervision as sv
 
+# ROS2 Python API
+from rclpy.node import Node
+
 # 專案模組
 from yolo_core_pkg.yolo_config import BaseYoloVisionConfig
-from yolo_core_pkg.yolo_config import NVGPUYoloVisionConfig, PiNPUYoloVisionConfig
-from yolo_core_pkg.yolo_engine import NVGPUYoloSVEngine, PiNPUYoloSVEngine
+from yolo_pkg.base_yolo._base_yolo import BaseYoloMode
 
 
 # ------------------------------------------------------------------------------------ #
-# YOLO 推論與標註
+# 純 YOLO 推論與標註
 # ------------------------------------------------------------------------------------ #
-class YoloMode:
-    engine: NVGPUYoloSVEngine | PiNPUYoloSVEngine
-    names: dict[int, str] | list[str]
-
+class YoloMode(BaseYoloMode):
+    # ---------------------------- 初始化純偵測模式 ---------------------------- #
     def __init__(
         self, 
         node: Node, 
-        base_config: BaseYoloVisionConfig,
-        *, use_tracking: bool = False
+        base_config: BaseYoloVisionConfig
     ) -> None:
         """
         初始化元件與狀態
@@ -52,48 +48,9 @@ class YoloMode:
         args:
             node - ROS2 節點
             base_config - YOLO 基礎與硬體設定
-            use_tracking - 是否啟用 ByteTrack 追蹤
         """
 
-        # --- 建立共用 Supervision 標註器 --- #
-        self.box_annotator = sv.BoxAnnotator()
-        self.label_annotator = sv.LabelAnnotator()
-
-        cfg: NVGPUYoloVisionConfig | PiNPUYoloVisionConfig
-
-        # --- 依硬體選擇模型設定與推論引擎 --- #
-        if base_config.select_model_device == "NVGPU":
-            cfg = NVGPUYoloVisionConfig.from_node(node, prefix="nvgpu")
-            self.engine = NVGPUYoloSVEngine(
-                cfg.yolo_model_path, 
-                device=cfg.device, 
-                imgsz=cfg.imgsz,
-                conf=cfg.conf, 
-                use_tracking=use_tracking,
-            )
-            self.names = self.engine.model.names
-        else:
-            cfg = PiNPUYoloVisionConfig.from_node(node, prefix="pinpu")
-            self.engine = PiNPUYoloSVEngine(
-                cfg.yolo_model_path, 
-                conf=cfg.conf, 
-                use_tracking=use_tracking,
-            )
-            self.names = self.engine.names
-
-    # ---------------------------- 執行單幀推論 ---------------------------- #
-    def predict(self, frame: np.ndarray) -> sv.Detections:
-        """
-        執行單幀推論
-
-        args:
-            frame - 輸入 BGR 影格
-
-        returns:
-            sv.Detections - 推論或追蹤結果
-        """
-
-        return self.engine.predict_frame(frame)
+        super().__init__(node, base_config, use_bytetrack=False)
 
     # ---------------------------- 繪製影像標註 ---------------------------- #
     def annotate(self, frame: np.ndarray, detections: sv.Detections) -> np.ndarray:
@@ -122,8 +79,3 @@ class YoloMode:
             scene=image, detections=detections, labels=labels,
         )
 
-    # ---------------------------- 釋放推論資源 ---------------------------- #
-    def close(self) -> None:
-        close = getattr(self.engine, "close", None)
-        if close is not None:
-            close()

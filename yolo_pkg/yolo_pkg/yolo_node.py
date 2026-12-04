@@ -38,20 +38,19 @@ from vision_core_pkg.streaming import StreamingConfig, GStreamerStreamingOutput
 from yolo_core_pkg.yolo_config import BaseYoloVisionConfig
 from yolo_core_pkg.yolo_engine import YoloROSBridge
 
-from yolo_pkg.yolo._yolo import YoloMode
-from yolo_pkg.yolo._overlay import FPSOverlay
+from yolo_pkg.base_yolo._base_yolo import BaseYoloMode
+from yolo_pkg.base_yolo._overlay import YoloOverlay
 
 
 # ------------------------------------------------------------------------------------ #
 # 選擇 YOLO 處理模式
 # ------------------------------------------------------------------------------------ #
-def mode_class(mode: str, detect: str) -> type[YoloMode]:
+def mode_class(mode: str) -> type[BaseYoloMode]:
     """
     選擇 YOLO 處理模式
 
     args:
-        mode    - yolo / yolo_sv / yolo_sv_detect
-        detect  - detect_vision / detect_laser
+        mode - yolo / yolo_sv
 
     returns:
         type - 對應的模式類別
@@ -65,19 +64,9 @@ def mode_class(mode: str, detect: str) -> type[YoloMode]:
     elif mode == "yolo_sv":
         module, name = "yolo_sv._yolo_sv", "YoloSVMode"
 
-    # yolo_sv_detect
-    elif mode == "yolo_sv_detect":
-        if detect == "detect_vision":
-            module, name = "yolo_sv_detect._yolo_sv_detect_vision", "DetectVisionMode"
-
-        elif detect == "detect_laser":
-            module, name = "yolo_sv_detect._yolo_sv_detect_laser", "DetectLaserMode"
-            
-        else:
-            raise ValueError("detect 必須為 detect_vision 或 detect_laser")
     else:
-        raise ValueError("mode 必須為 yolo, yolo_sv 或 yolo_sv_detect")
-    return cast("type[YoloMode]", getattr(import_module(f"yolo_pkg.{module}"), name))
+        raise ValueError("mode 必須為 yolo 或 yolo_sv")
+    return cast("type[BaseYoloMode]", getattr(import_module(f"yolo_pkg.{module}"), name))
 
 
 # ------------------------------------------------------------------------------------ #
@@ -85,33 +74,31 @@ def mode_class(mode: str, detect: str) -> type[YoloMode]:
 # ------------------------------------------------------------------------------------ #
 class YoloNode(Node):
     # ---------------------------- 初始化元件與狀態 ---------------------------- #
-    def __init__(self) -> None:
-        super().__init__("yolo_node")
+    def __init__(self, node_name: str = "yolo_node") -> None:
+        super().__init__(node_name)
         self.resources = ExitStack()
 
         try:
 
-            # --- 宣告來源、模式與偵查類型參數 --- #
+            # --- 宣告影像來源參數 --- #
             self.declare_parameter("source_type", "v4l2")
-            self.declare_parameter("mode", "yolo")
-            self.declare_parameter("detect", "detect_vision")
 
             # --- 讀取參數並選擇處理模式 --- #
             source_type     = self.get_parameter("source_type").value
-            mode            = self.get_parameter("mode").value
-            detect          = self.get_parameter("detect").value
-            selected_mode   = mode_class(mode, detect)
+            selected_mode   = self.select_mode()
 
-            # --- 載入核心來源、模型與串流設定 --- #
+            # --- 載入影像來源與 YOLO 基礎設定 --- #
             source_cfg  = FrameBufferFactory.get_config(source_type).from_node(self)
             yolo_cfg    = BaseYoloVisionConfig.from_node(self)
+
+            # --- 建立推論模式並註冊資源釋放 --- #
+            self.processor: BaseYoloMode = selected_mode(self, yolo_cfg)
+            self.resources.callback(self.processor.close)
+
+            # --- 載入串流設定並驗證輸出網址 --- #
             stream_cfg  = StreamingConfig.from_node(self)
             if getattr(source_cfg, "src_url", None) == stream_cfg.server_url:
                 raise ValueError("RTSP 輸入與輸出網址不可相同")
-
-            # --- 建立推論模式並註冊資源釋放 --- #
-            self.processor: YoloMode = selected_mode(self, yolo_cfg)
-            self.resources.callback(self.processor.close)
 
             # --- 建立 FrameBuffer 影像來源 --- #
             self.source: BaseFrameBuffer = FrameBufferFactory.create(
@@ -131,13 +118,12 @@ class YoloNode(Node):
             self.bridge = YoloROSBridge(self, yolo_cfg)
 
             # --- 初始化 FPS 標註與處理計時器 --- #
-            self.fps_overlay = FPSOverlay()
+            self.overlay = YoloOverlay()
             self.timer = self.create_timer(0.01, self.process_frame)
             self.get_logger().info(
                 f"source = {source_type}, "
                 f"hardware = {yolo_cfg.select_model_device}, "
-                f"mode = {mode}, " 
-                f"detect = {detect}")
+                f"mode = {selected_mode.__name__}")
             
         except BaseException:
             try:
@@ -145,6 +131,11 @@ class YoloNode(Node):
             finally:
                 super().destroy_node()
             raise
+
+    # ---------------------------- 選擇處理模式 ---------------------------- #
+    def select_mode(self) -> type[BaseYoloMode]:
+        self.declare_parameter("mode", "yolo")
+        return mode_class(self.get_parameter("mode").value)
 
     # ---------------------------- 讀取影格並發布推論結果 ---------------------------- #
     def process_frame(self) -> None:
@@ -160,7 +151,7 @@ class YoloNode(Node):
 
         # --- 繪製模式標註與 FPS --- #
         image = self.processor.annotate(frame, detections)
-        self.fps_overlay.annotate(image)
+        self.overlay.annotate(image, self.processor.inference_ms)
 
         # --- 傳送影像並保留接收時間戳記 --- #
         self.output.submit(image, received_ns=received_ns)
@@ -177,12 +168,12 @@ class YoloNode(Node):
 # ------------------------------------------------------------------------------------ #
 # ROS2 節點執行入口
 # ------------------------------------------------------------------------------------ #
-def main(args: list[str] | None = None) -> None:
+def run_node(node_class: type[YoloNode], args: list[str] | None = None) -> None:
 
     rclpy.init(args=args)
     node: YoloNode | None = None
     try:
-        node = YoloNode()
+        node = node_class()
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
@@ -191,6 +182,10 @@ def main(args: list[str] | None = None) -> None:
             node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+
+
+def main(args: list[str] | None = None) -> None:
+    run_node(YoloNode, args)
 
 
 if __name__ == "__main__":

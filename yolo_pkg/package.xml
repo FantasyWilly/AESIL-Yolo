@@ -12,9 +12,6 @@
   <exec_depend>launch_xml</exec_depend>
 
   <exec_depend>vision_core_pkg</exec_depend>
-  <exec_depend>yolo_core_pkg</exec_depend>
-  <exec_depend>yolo_msgs_pkg</exec_depend>
-  <exec_depend>target_position_msgs_pkg</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

@@ -19,7 +19,3 @@
     pinpu:
       yolo_model_path: "/home/pi5/camera_ws/src/AESIL-Yolo/yolo_core_pkg/model/YOLOv8/Hailo_Car/Car.hef"
       conf: 0.25
-
-    # --- 僅 yolo_sv_detect 模式讀取參數 --- #
-    target_topic: "/target_position"
-    target_timeout: 1.0

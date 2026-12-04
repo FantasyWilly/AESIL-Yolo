@@ -2,18 +2,50 @@
 
 ## <div align="center">Outline</div>
 
+- [系統環境 (Environment)](#environment)
 - [依賴項 (Dependencies)](#dependencies)
 - [程式下載 (Downloads)](#downloads)
-- [影像串流 (Live Stream)](#live-stream)
-- [影像辨識 (AI Detectition)](#yolo)
-- [補充說明 (Additional information)](#補充說明)
+- [影像串流伺服器 (Stream Server)](#stream-server)
+- [影像辨識 (YOLO)](#yolo)
+
+## <div align="center">Environment</div>
+
+```bash
+# ROS2 版本
+RO2: humble
+
+# OpenCV & GStreamer
+opencv: 4.10.0
+GStreamer: 1.20.3
+
+# Python
+numpy: 1.26.4
+
+# YOLO & SuperVision
+ultralytics: 8.4.215 
+supervision: 0.25.1 
+```
+---
+
 
 ## <div align="center">Dependencies</div>
 
 > ★ 需要其它功能包依賴
 
-AESIL-VIsionCore (https://github.com/FantasyWilly/AESIL-VisionCore.git)  
+AESIL-VisionCore (https://github.com/FantasyWilly/AESIL-VisionCore.git)  
 
+> ★ 下載指定 Ultralytics & SuperVision & Numpy
+
+```bash
+# 安裝指定版本
+python3 -m pip install ultralytics==8.4.215 supervision==0.25.1 numpy==1.26.4
+
+# 安裝最新套件
+python3 -m pip install --upgrade ultralytics supervision numpy
+
+# 解除安裝
+python3 -m pip uninstall ultralytics supervision numpy -y
+```
 ---
 
 ## <div align="center">Downloads</div>
@@ -33,7 +65,7 @@ source ~/.bashrc
 ```
 ---
 
-## <div align="center">Live-Stream</div>
+## <div align="center">Stream-Server</div>
 
   ### [ 影像串流 ] - Mediamtx
 
@@ -43,14 +75,25 @@ source ~/.bashrc
   - Linux
 
     ```bash
-    cd <your_mediamtx_dir>
+    # 建立資料夾
+    mkdir -p ~/mediamtx
+
+    # 下載 MediaMTX (範例)
+    wget https://github.com/bluenviron/mediamtx/releases/download/v1.21.3/mediamtx_v1.21.3_linux_arm64.tar.gz
+
+    # 解壓縮 (範例)
+    tar -xzvf mediamtx_v1.21.3_linux_arm64.tar.gz -C ~/mediam
+    ```
+
+    ```bash
+    cd ~/mediamtx
     ./mediamtx
     ```
 
   - Windows
 
     ```bash
-    直接點 .exe 執行檔即可
+    下載完直接點 .exe 執行檔
     ```
 
     ---
@@ -70,8 +113,7 @@ source ~/.bashrc
     ```xml
     <arg name="hardware"  default="NVGPU"           description="NVGPU, PiNPU"/>
     <arg name="source"    default="v4l2"            description="v4l2, rtsp, udp, shm, pi_mipi"/>
-    <arg name="mode"      default="yolo"            description="yolo, yolo_sv, yolo_sv_detect"/>
-    <arg name="detect"    default="detect_vision"   description="detect_vision, detect_laser"/>
+    <arg name="mode"      default="yolo"            description="yolo, yolo_sv"/>
     ```
     ---
 
@@ -90,8 +132,7 @@ source ~/.bashrc
     ros2 launch yolo_pkg yolo.launch \
       hardware:=PiNPU \
       source:=pi_mipi \
-      mode:=yolo_sv_detect \
-      detect:=detect_laser
+      mode:=yolo_sv
     ```
 
   - *範例 B*
@@ -109,28 +150,3 @@ source ~/.bashrc
   ros2 launch yolo_pkg yolo.launch --show-args
   ```
   ---
-
-## <div align="center">補充說明</div>
-
-  > ★ 測試影像接收經緯度資訊 ( 當 mode = yolo_sv_detect )
-
-  - 終端機輸入 (Bash)
-
-    ```bash
-    ros2 topic pub /target_position \
-      target_position_msgs_pkg/msg/TargetPosition \
-      "{
-        vehicle_name: 'ReconnaissanceDrone',
-        tracker_id: 1,
-        position: {
-          header: {
-            stamp: {sec: 0, nanosec: 0},
-            frame_id: ''
-          },
-          latitude: 24.1234567,
-          longitude: 120.1234567,
-          altitude: 10.0
-        }
-      }" -r 1
-    ```
-    ---

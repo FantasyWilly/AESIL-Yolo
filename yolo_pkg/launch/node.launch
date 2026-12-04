@@ -1,10 +1,9 @@
 <?xml version="1.0"?>
 <launch>
-  <!-- Hardware, Image Source, YOLO Mode, Detect Mode -->
+  <!-- Hardware, Image Source, YOLO Mode -->
   <arg name="hardware" default="NVGPU" description="NVGPU, PiNPU"/>
   <arg name="source" default="v4l2" description="v4l2, rtsp, udp, shm, pi_mipi"/>
-  <arg name="mode" default="yolo" description="yolo, yolo_sv, yolo_sv_detect"/>
-  <arg name="detect" default="detect_vision" description="detect_vision, detect_laser"/>
+  <arg name="mode" default="yolo" description="yolo, yolo_sv"/>
 
   <!-- YAML Setting -->
   <arg name="source_config" default="$(find-pkg-share yolo_pkg)/config/source.yaml"/>
@@ -25,6 +24,5 @@
     <param name="select_model_device" value="$(var hardware)"/>
     <param name="source_type" value="$(var source)"/>
     <param name="mode" value="$(var mode)"/>
-    <param name="detect" value="$(var detect)"/>
   </node>
 </launch>

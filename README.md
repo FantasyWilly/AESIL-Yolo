@@ -32,7 +32,7 @@ supervision: 0.25.1
 
 > ★ 需要其它功能包依賴
 
-AESIL-VisionCore (https://github.com/FantasyWilly/AESIL-VisionCore.git)  
+AESIL-Vision (https://github.com/FantasyWilly/AESIL-Vision.git)  
 
 > ★ 下載指定 Ultralytics & SuperVision & Numpy
 

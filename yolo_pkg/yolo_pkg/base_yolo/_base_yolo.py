@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 
 功能總覽:
     • 依硬體設定載入 NVGPU 或 PiNPU 推論引擎
-    • 共用推論、標註器與模型資源釋放
+    • 共用推論, 標註器與模型資源釋放
     • 定義各模式的影像標註介面
 
 遵循:
@@ -70,7 +70,7 @@ class BaseYoloMode(ABC):
 
         # --- 依硬體選擇模型設定與推論引擎 --- #
         if base_config.select_model_device == "NVGPU":
-            cfg = NVGPUYoloVisionConfig.from_node(node, prefix="nvgpu")
+            cfg = NVGPUYoloVisionConfig.from_node(node, prefix="nvgpu", overrides=self._model_overrides(node))
             self.engine = NVGPUYoloSVEngine(
                 cfg.yolo_model_path, 
                 device=cfg.device, 
@@ -79,12 +79,23 @@ class BaseYoloMode(ABC):
             )
             self.names = self.engine.model.names
         else:
-            cfg = PiNPUYoloVisionConfig.from_node(node, prefix="pinpu")
+            cfg = PiNPUYoloVisionConfig.from_node(node, prefix="pinpu", overrides=self._model_overrides(node))
             self.engine = PiNPUYoloSVEngine(
                 cfg.yolo_model_path, 
                 conf=cfg.conf, 
             )
             self.names = self.engine.names
+
+    # ---------------------------- 讀取可選模型覆寫 ---------------------------- #
+    @staticmethod
+    def _model_overrides(node: Node) -> dict:
+        overrides = {}
+        for name in ("yolo_model_path", "conf"):
+            if node.has_parameter(name):
+                value = node.get_parameter(name).value
+                if value != "":
+                    overrides[name] = float(value) if name == "conf" else value
+        return overrides
 
     # ---------------------------- 執行單幀推論 ---------------------------- #
     def predict(self, frame: np.ndarray) -> sv.Detections:
@@ -98,7 +109,7 @@ class BaseYoloMode(ABC):
             sv.Detections - 推論或追蹤結果
         """
 
-        # --- 計時包含模型前處理、推論與結果轉換, 不含 ByteTrack --- #
+        # --- 計時包含模型前處理, 推論與結果轉換, 不含 ByteTrack --- #
         started = time.perf_counter()
         detections = self.engine.predict_frame(frame)
         self.inference_ms = (time.perf_counter() - started) * 1000.0

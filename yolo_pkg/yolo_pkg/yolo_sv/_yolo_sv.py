@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 
 功能總覽:
     • 啟用 YOLO 推論與 Supervision ByteTrack
-    • 繪製目標框、追蹤 ID 與類別標籤
+    • 繪製目標框, 追蹤 ID 與類別標籤
 
 遵循:
     • Google Python Style Guide (含區段標題)

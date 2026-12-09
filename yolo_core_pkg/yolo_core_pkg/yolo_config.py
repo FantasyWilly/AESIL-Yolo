@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
     • YOLO 共用 ROS2 參數設定
     • NVIDIA GPU YOLO 參數設定
     • Raspberry Pi NPU YOLO 參數設定
-    • 共用參數宣告、讀取與驗證
+    • 共用參數宣告, 讀取與驗證
     • 自動組合 ROS2 Topic 名稱
 
 遵循:
@@ -26,9 +26,21 @@ SPDX-License-Identifier: Apache-2.0
 from dataclasses import dataclass, fields
 from typing import Literal
 import math
+from pathlib import Path
 
 # ROS2 Python API
 from rclpy.node import Node
+from ament_index_python.packages import get_package_share_directory
+
+
+# ------------------------------------------------------------------------------------ #
+# 模型路徑解析
+# ------------------------------------------------------------------------------------ #
+def resolve_model_path(value: str) -> str:
+    path = Path(value.strip()).expanduser()
+    if not path.is_absolute():
+        path = Path(get_package_share_directory("yolo_core_pkg")) / path
+    return str(path)
 
 
 # ------------------------------------------------------------------------------------ #
@@ -38,7 +50,7 @@ class _YoloConfig:
 
     # ---------------------------- 讀取 ROS2 參數 ---------------------------- #
     @classmethod
-    def from_node(cls, node: Node, *, prefix: str = ""):
+    def from_node(cls, node: Node, *, prefix: str = "", overrides: dict | None = None):
 
         # --- 宣告並讀取 ROS2 參數 --- #
         values = {}
@@ -46,6 +58,10 @@ class _YoloConfig:
             name = f"{prefix}.{field.name}" if prefix else field.name
             node.declare_parameter(name, field.default)
             values[field.name] = node.get_parameter(name).value
+
+        # --- 套用呼叫端明確指定的覆寫 --- #
+        if overrides:
+            values.update(overrides)
 
         # --- 建立並驗證設定物件 --- #
         config = cls(**values)
@@ -149,7 +165,7 @@ class NVGPUYoloVisionConfig(_YoloConfig):
 
     # --- YOLO 參數 --- #
     yolo_model_path: str = (
-        "/home/fantasywilly/camera_ws/src/AESIL-Yolo/"
+        "~/camera_ws/src/AESIL-Yolo/"
         "yolo_core_pkg/model/YOLOv8/Car.pt"
     )
     device: str = "cuda:0"
@@ -165,6 +181,8 @@ class NVGPUYoloVisionConfig(_YoloConfig):
 
         if not self.yolo_model_path:
             raise ValueError("yolo_model_path 不可為空")
+
+        self.yolo_model_path = resolve_model_path(self.yolo_model_path)
 
         # --- 驗證 GPU 運算裝置 --- #
         self.device = self.device.strip()
@@ -200,7 +218,7 @@ class PiNPUYoloVisionConfig(_YoloConfig):
 
     # --- YOLO 參數 --- #
     yolo_model_path: str = (
-        "/home/pi5/camera_ws/src/AESIL-Yolo/"
+        "~/camera_ws/src/AESIL-Yolo/"
         "yolo_core_pkg/model/Hailo_Car/2026Car.hef"
     )
     conf: float = 0.25
@@ -214,6 +232,8 @@ class PiNPUYoloVisionConfig(_YoloConfig):
 
         if not self.yolo_model_path.lower().endswith(".hef"):
             raise ValueError("Hailo YOLO 模型必須為 .hef 檔案")
+
+        self.yolo_model_path = resolve_model_path(self.yolo_model_path)
 
         # --- 驗證信心度閾值 --- #
         if (isinstance(self.conf, bool)

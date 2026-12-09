@@ -8,10 +8,10 @@ Email   : bc697522h04@gmail.com
 SPDX-License-Identifier: Apache-2.0
 
 功能總覽:
-    • 統一讀取影像來源、YOLO 模式與硬體設定
-    • 整合 FrameBuffer、推論模式與 ROS2 偵測結果發布
+    • 統一讀取影像來源, YOLO 模式與硬體設定
+    • 整合 FrameBuffer, 推論模式與 ROS2 偵測結果發布
     • 將標註影像與接收時間戳記傳遞至 MediaMTX
-    • 統一管理模型、影像來源與串流資源
+    • 統一管理模型, 影像來源與串流資源
 
 遵循:
     • Google Python Style Guide (含區段標題)
@@ -86,6 +86,10 @@ class YoloNode(Node):
             # --- 讀取參數並選擇處理模式 --- #
             source_type     = self.get_parameter("source_type").value
             selected_mode   = self.select_mode()
+
+            # --- CLI 常用參數覆寫, 空字串保留硬體 YAML 設定 --- #
+            self.declare_parameter("yolo_model_path", "")
+            self.declare_parameter("conf", "")
 
             # --- 載入影像來源與 YOLO 基礎設定 --- #
             source_cfg  = FrameBufferFactory.get_config(source_type).from_node(self)

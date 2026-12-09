@@ -111,9 +111,14 @@ source ~/.bashrc
   - *Step2* 修改 yolo.launch 檔
 
     ```xml
-    <arg name="hardware"  default="NVGPU"           description="NVGPU, PiNPU"/>
-    <arg name="source"    default="v4l2"            description="v4l2, rtsp, udp, shm, pi_mipi"/>
-    <arg name="mode"      default="yolo"            description="yolo, yolo_sv"/>
+    <!-- Hardware, Image Source, YOLO Mode -->
+    <arg name="hardware"        default="NVGPU"   description="NVGPU, PiNPU"/>
+    <arg name="source"          default="v4l2"    description="v4l2, rtsp, udp, shm, pi_mipi"/>
+    <arg name="mode"            default="yolo"    description="yolo, yolo_sv"/>
+
+    <!-- Model overrides, empty keeps YAML values (Optional) -->
+    <arg name="yolo_model_path" default=""        description="YOLO model path"/>
+    <arg name="conf"            default=""        description="confidence"/>
     ```
     ---
 

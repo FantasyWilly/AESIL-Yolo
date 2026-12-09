@@ -118,7 +118,7 @@ source ~/.bashrc
 
     <!-- Model overrides, empty keeps YAML values (Optional) -->
     <arg name="yolo_model_path" default=""        description="YOLO model path"/>
-    <arg name="conf"            default=""        description="confidence"/>
+    <arg name="yolo_conf"            default=""        description="confidence"/>
     ```
     ---
 

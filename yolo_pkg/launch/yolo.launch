@@ -6,9 +6,9 @@
   <arg name="source" default="v4l2" description="v4l2, rtsp, udp, shm, pi_mipi"/>
   <arg name="mode" default="yolo" description="yolo, yolo_sv"/>
  
-  <!-- Model overrides, empty keeps YAML values (Optional) -->
+  <!-- (Optional) Model overrides, empty keeps YAML values -->
   <arg name="yolo_model_path" default="" description="YOLO model path"/>
-  <arg name="conf" default="" description="confidence"/>
+  <arg name="yolo_conf" default="" description="confidence"/>
 
   <!-- YAML Setting -->
   <arg name="source_config" default="$(find-pkg-share yolo_pkg)/config/source.yaml"/>
@@ -21,7 +21,7 @@
     <arg name="source" value="$(var source)"/>
     <arg name="mode" value="$(var mode)"/>
     <arg name="yolo_model_path" value="$(var yolo_model_path)"/>
-    <arg name="conf" value="$(var conf)"/>
+    <arg name="yolo_conf" value="$(var yolo_conf)"/>
     <arg name="source_config" value="$(var source_config)"/>
     <arg name="yolo_config" value="$(var yolo_config)"/>
     <arg name="streaming_config" value="$(var streaming_config)"/>

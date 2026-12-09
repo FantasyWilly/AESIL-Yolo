@@ -41,8 +41,8 @@ from yolo_core_pkg.yolo_engine import NVGPUYoloSVEngine, PiNPUYoloSVEngine
 # YOLO 共用推論基底
 # ------------------------------------------------------------------------------------ #
 class BaseYoloMode(ABC):
-    engine: NVGPUYoloSVEngine | PiNPUYoloSVEngine
-    names: dict[int, str] | list[str]
+    engine  : NVGPUYoloSVEngine   | PiNPUYoloSVEngine
+    names   : dict[int, str]      | list[str]
 
     def __init__(
         self, 
@@ -70,31 +70,31 @@ class BaseYoloMode(ABC):
 
         # --- 依硬體選擇模型設定與推論引擎 --- #
         if base_config.select_model_device == "NVGPU":
-            cfg = NVGPUYoloVisionConfig.from_node(node, prefix="nvgpu", overrides=self._model_overrides(node))
+            cfg = NVGPUYoloVisionConfig.from_node(node, prefix="nvgpu", overrides=self._yolo_config_overrides(node))
             self.engine = NVGPUYoloSVEngine(
                 cfg.yolo_model_path, 
                 device=cfg.device, 
                 imgsz=cfg.imgsz,
-                conf=cfg.conf, 
+                yolo_conf=cfg.yolo_conf, 
             )
             self.names = self.engine.model.names
         else:
-            cfg = PiNPUYoloVisionConfig.from_node(node, prefix="pinpu", overrides=self._model_overrides(node))
+            cfg = PiNPUYoloVisionConfig.from_node(node, prefix="pinpu", overrides=self._yolo_config_overrides(node))
             self.engine = PiNPUYoloSVEngine(
                 cfg.yolo_model_path, 
-                conf=cfg.conf, 
+                yolo_conf=cfg.yolo_conf, 
             )
             self.names = self.engine.names
 
     # ---------------------------- 讀取可選模型覆寫 ---------------------------- #
     @staticmethod
-    def _model_overrides(node: Node) -> dict:
+    def _yolo_config_overrides(node: Node) -> dict:
         overrides = {}
-        for name in ("yolo_model_path", "conf"):
+        for name in ("yolo_model_path", "yolo_conf"):
             if node.has_parameter(name):
                 value = node.get_parameter(name).value
                 if value != "":
-                    overrides[name] = float(value) if name == "conf" else value
+                    overrides[name] = float(value) if name == "yolo_conf" else value
         return overrides
 
     # ---------------------------- 執行單幀推論 ---------------------------- #

@@ -37,10 +37,15 @@ from ament_index_python.packages import get_package_share_directory
 # 模型路徑解析
 # ------------------------------------------------------------------------------------ #
 def resolve_model_path(value: str) -> str:
+    if not value.strip():
+        raise ValueError("模型路徑不可為空")
     path = Path(value.strip()).expanduser()
-    if not path.is_absolute():
-        path = Path(get_package_share_directory("yolo_core_pkg")) / path
-    return str(path)
+    if path.is_absolute():
+        return str(path)
+    if len(path.parts) < 2 or path.parts[0] in ("model", ".."):
+        raise ValueError("相對模型路徑必須包含套件名稱, 例如 lock_core_pkg/model/vittrack.onnx 或 yolo_core_pkg/model/YOLOv8/Car.pt")
+    package, *relative = path.parts
+    return str(Path(get_package_share_directory(package)).joinpath(*relative))
 
 
 # ------------------------------------------------------------------------------------ #
@@ -160,7 +165,7 @@ class NVGPUYoloVisionConfig(_YoloConfig):
         • yolo_model_path - YOLO 模型路徑 (.pt)
         • device          - GPU 運算裝置
         • imgsz           - 模型輸入影像尺寸
-        • conf            - 信心度閾值
+        • yolo_conf       - 信心度閾值
     """
 
     # --- YOLO 參數 --- #
@@ -170,7 +175,7 @@ class NVGPUYoloVisionConfig(_YoloConfig):
     )
     device: str = "cuda:0"
     imgsz: int = 640
-    conf: float = 0.25
+    yolo_conf: float = 0.25
 
     # ---------------------------- 驗證 NVIDIA GPU 參數 ---------------------------- #
     def validate(self) -> None:
@@ -195,11 +200,11 @@ class NVGPUYoloVisionConfig(_YoloConfig):
             raise ValueError("imgsz 必須為正整數")
 
         # --- 驗證信心度閾值 --- #
-        if (isinstance(self.conf, bool)
-                or not isinstance(self.conf, (int, float))
-                or not math.isfinite(self.conf)
-                or not 0.0 <= self.conf <= 1.0):
-            raise ValueError("conf 必須介於 0.0 到 1.0")
+        if (isinstance(self.yolo_conf, bool)
+                or not isinstance(self.yolo_conf, (int, float))
+                or not math.isfinite(self.yolo_conf)
+                or not 0.0 <= self.yolo_conf <= 1.0):
+            raise ValueError("yolo_conf 必須介於 0.0 到 1.0")
 
 
 # ------------------------------------------------------------------------------------ #
@@ -211,9 +216,8 @@ class PiNPUYoloVisionConfig(_YoloConfig):
     適用於 Raspberry Pi Hailo NPU 的 YOLO 參數設定
 
     args:
-        • yolo_model_path - YOLO 模型路徑 (.hef)
-                            模型資料夾內須包含 metadata.yaml
-        • conf            - 信心度閾值
+        • yolo_model_path - YOLO 模型路徑 (.hef) & 模型資料夾內須包含 metadata.yaml
+        • yolo_conf       - 信心度閾值
     """
 
     # --- YOLO 參數 --- #
@@ -221,7 +225,7 @@ class PiNPUYoloVisionConfig(_YoloConfig):
         "~/camera_ws/src/AESIL-Yolo/"
         "yolo_core_pkg/model/Hailo_Car/2026Car.hef"
     )
-    conf: float = 0.25
+    yolo_conf: float = 0.25
 
     # ---------------------------- 驗證 Raspberry Pi NPU 參數 ---------------------------- #
     def validate(self) -> None:
@@ -236,9 +240,9 @@ class PiNPUYoloVisionConfig(_YoloConfig):
         self.yolo_model_path = resolve_model_path(self.yolo_model_path)
 
         # --- 驗證信心度閾值 --- #
-        if (isinstance(self.conf, bool)
-                or not isinstance(self.conf, (int, float))
-                or not math.isfinite(self.conf)
-                or not 0.0 <= self.conf <= 1.0):
-            raise ValueError("conf 必須介於 0.0 到 1.0")
+        if (isinstance(self.yolo_conf, bool)
+                or not isinstance(self.yolo_conf, (int, float))
+                or not math.isfinite(self.yolo_conf)
+                or not 0.0 <= self.yolo_conf <= 1.0):
+            raise ValueError("yolo_conf 必須介於 0.0 到 1.0")
         

@@ -50,7 +50,7 @@ class NVGPUYoloSVEngine:
         • model_path    - 模型路徑 (.pt or .engine 檔)
         • device        - 運算核心
         • imgsz         - 模型大小
-        • conf          - 信心度閥值
+        • yolo_conf     - 信心度閥值
     """
 
     def __init__(
@@ -58,13 +58,13 @@ class NVGPUYoloSVEngine:
         model_path  : str, 
         device      : str = "cuda:0", 
         imgsz       : int = 640, 
-        conf        : float = 0.5,
+        yolo_conf   : float = 0.25,
     )-> None:
         
         self.model_path = model_path
         self.device     = device
         self.imgsz      = imgsz
-        self.conf       = conf
+        self.yolo_conf  = yolo_conf
 
         # 載入 YOLO 模型
         self.model = YOLO(self.model_path, task="detect")
@@ -85,7 +85,7 @@ class NVGPUYoloSVEngine:
             source=frame,
             device=self.device,
             imgsz=self.imgsz,
-            conf=self.conf,
+            conf=self.yolo_conf,
             verbose=False
         )
         self.last_result = results[0]
@@ -103,13 +103,13 @@ class PiNPUYoloSVEngine:
 
     args:
         • model_path    - 模型路徑 (.hef)
-        • conf          - 信心度門檻
+        • yolo_conf     - 信心度門檻
     """
 
     def __init__(
         self,
         model_path  : str,
-        conf        : float = 0.25,
+        yolo_conf   : float = 0.25,
     ) -> None:
 
         # 載入 Pi Hailo 專用 NPU 套件
@@ -126,7 +126,7 @@ class PiNPUYoloSVEngine:
 
         # 取得參數
         model_path: Path = Path(model_path).expanduser().resolve()
-        self.conf = conf
+        self.yolo_conf = yolo_conf
 
         # HEF 輸出只有 class_id ROS 發布與畫面標籤需讀取類別名稱
         with (model_path.parent / "metadata.yaml").open(encoding="utf-8") as stream:
@@ -181,7 +181,7 @@ class PiNPUYoloSVEngine:
                 output_params,
             )
             self.pipeline.__enter__()
-            self.pipeline.set_nms_score_threshold(conf)
+            self.pipeline.set_nms_score_threshold(yolo_conf)
 
             # 啟用 Network Group
             try:
@@ -238,7 +238,7 @@ class PiNPUYoloSVEngine:
 
         for class_id, class_detections in enumerate(per_class):
             rows = np.asarray(class_detections, dtype=np.float32).reshape(-1, 5)
-            rows = rows[rows[:, 4] >= self.conf]
+            rows = rows[rows[:, 4] >= self.yolo_conf]
             if not len(rows):
                 continue
             xyxy = (rows[:, [1, 0, 3, 2]] * scale - padding) / ratio

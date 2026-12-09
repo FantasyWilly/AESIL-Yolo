@@ -89,7 +89,7 @@ class YoloNode(Node):
 
             # --- CLI 常用參數覆寫, 空字串保留硬體 YAML 設定 --- #
             self.declare_parameter("yolo_model_path", "")
-            self.declare_parameter("conf", "")
+            self.declare_parameter("yolo_conf", "")
 
             # --- 載入影像來源與 YOLO 基礎設定 --- #
             source_cfg  = FrameBufferFactory.get_config(source_type).from_node(self)

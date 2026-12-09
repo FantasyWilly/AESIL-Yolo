@@ -3,7 +3,7 @@ from pathlib import Path
 
 package_name = 'yolo_core_pkg'
 
-# 安裝模型與 metadata, 保留原本的資料夾結構.
+# 添加模型路徑至 install 目錄
 model_files = [
     (f'share/{package_name}/{path.parent}', [str(path)])
     for path in Path('model').rglob('*') if path.is_file()

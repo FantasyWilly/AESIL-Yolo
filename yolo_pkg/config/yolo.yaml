@@ -10,12 +10,12 @@
     # --- 硬體設備與相對應重檔參數設定 --- #
     # NVIDIA GPU
     nvgpu:
-      yolo_model_path: "model/YOLOv8/Car.pt"
+      yolo_model_path: "yolo_core_pkg/model/YOLOv8/Car.pt"
       device: "cuda:0"
       imgsz: 640
-      conf: 0.25
+      yolo_conf: 0.25
 
     # Raspberry Pi NPU
     pinpu:
-      yolo_model_path: "model/YOLOv8/Hailo_Car/Car.hef"
-      conf: 0.25
+      yolo_model_path: "yolo_core_pkg/model/YOLOv8/Hailo_Car/Car.hef"
+      yolo_conf: 0.25

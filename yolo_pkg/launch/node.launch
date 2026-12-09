@@ -5,9 +5,9 @@
   <arg name="source" default="v4l2" description="v4l2, rtsp, udp, shm, pi_mipi"/>
   <arg name="mode" default="yolo" description="yolo, yolo_sv"/>
 
-  <!-- Model overrides, empty keeps YAML values (Optional) -->
+  <!-- (Optional) Model overrides, empty keeps YAML values -->
   <arg name="yolo_model_path" default="" description="YOLO model path"/>
-  <arg name="conf" default="" description="confidence"/>
+  <arg name="yolo_conf" default="" description="confidence"/>
 
   <!-- YAML Setting -->
   <arg name="source_config" default="$(find-pkg-share yolo_pkg)/config/source.yaml"/>
@@ -31,7 +31,7 @@
 
     <!-- Optional overrides are read by the node before loading model config -->
     <param name="yolo_model_path" value="$(var yolo_model_path)" type="str"/>
-    <param name="conf" value="$(var conf)" type="str"/>
+    <param name="yolo_conf" value="$(var yolo_conf)" type="str"/>
 
   </node>
 </launch>

@@ -29,7 +29,7 @@
     <param name="source_type" value="$(var source)"/>
     <param name="mode" value="$(var mode)"/>
 
-    <!-- Optional overrides are read by the node before loading model config -->
+    <!-- (Optional) Overrides are read by the node before loading model config -->
     <param name="yolo_model_path" value="$(var yolo_model_path)" type="str"/>
     <param name="yolo_conf" value="$(var yolo_conf)" type="str"/>
 

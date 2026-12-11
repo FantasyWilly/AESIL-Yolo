@@ -7,6 +7,7 @@
 - [程式下載 (Downloads)](#downloads)
 - [影像串流伺服器 (Stream Server)](#stream-server)
 - [影像辨識 (YOLO)](#yolo)
+- [使用說明 (Manual)](#manual)
 
 ## <div align="center">Environment</div>
 
@@ -118,7 +119,7 @@ source ~/.bashrc
 
     <!-- Model overrides, empty keeps YAML values (Optional) -->
     <arg name="yolo_model_path" default=""        description="YOLO model path"/>
-    <arg name="yolo_conf"            default=""        description="confidence"/>
+    <arg name="yolo_conf"       default=""        description="Confidence"/>
     ```
     ---
 
@@ -154,4 +155,10 @@ source ~/.bashrc
   ```bash
   ros2 launch yolo_pkg yolo.launch --show-args
   ```
+  ---
+
+## <div align="center">Manual</div>
+
+  > ★ Architecture - [程式架構](docs/Architecture.md)
+ 
   ---

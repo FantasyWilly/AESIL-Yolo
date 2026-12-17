@@ -82,10 +82,6 @@ class YoloNode(Node):
             # --- 初始化 GStreamer --- #
             GStreamerInit.check_gstreamer()
 
-            self.get_logger().info(
-                f"GStreamer: {GStreamerInit.get_gstreamer_version()}"
-            )
-
             # --- 宣告影像來源參數 --- #
             self.declare_parameter("source_type", "v4l2")
 

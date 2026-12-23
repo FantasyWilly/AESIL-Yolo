@@ -309,7 +309,12 @@ class YoloROSBridge:
         )
 
     # --- 將 YOLO 結果發布至 ROS ---#
-    def publish_detections(self, detections: sv.Detections, model_names) -> None:
+    def publish_detections(
+        self, detections: sv.Detections, model_names, width: int, height: int,
+    ) -> None:
+        if width <= 0 or height <= 0:
+            raise ValueError("影像寬高必須大於 0")
+
         now = self.node.get_clock().now().to_msg()
 
         bbox_msg = BoundingBox()
@@ -339,14 +344,16 @@ class YoloROSBridge:
             bbox_data.ymax = int(box[3])
             bbox_msg.data.append(bbox_data)
 
-            # CenterBoxData 
-            x_center = int((box[0] + box[2]) / 2)
-            y_center = int((box[1] + box[3]) / 2)
+            # CenterBoxData
+            cx = float(box[0] + box[2]) / 2
+            cy = float(box[1] + box[3]) / 2
             center_data = CenterBoxData()
             center_data.tracker_id = int(tracker_id)
             center_data.label = model_names[int(cls)]
-            center_data.x_center = x_center
-            center_data.y_center = y_center
+            center_data.x_center = int(cx)
+            center_data.y_center = int(cy)
+            center_data.x_center_norm = min(max(cx / width, 0.0), 1.0)
+            center_data.y_center_norm = min(max(cy / height, 0.0), 1.0)
             center_msg.data.append(center_data)
 
         self.box_pub.publish(bbox_msg)

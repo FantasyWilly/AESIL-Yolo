@@ -153,7 +153,8 @@ class YoloNode(Node):
 
         # --- 執行推論並發布 ROS2 偵測結果 --- #
         detections = self.processor.predict(frame)
-        self.bridge.publish_detections(detections, self.processor.names)
+        height, width = frame.shape[:2]
+        self.bridge.publish_detections(detections, self.processor.names, width, height)
 
         # --- 繪製模式標註與 FPS --- #
         image = self.processor.annotate(frame, detections)
